@@ -1,0 +1,2979 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>員工聚餐 12/08 點餐系統 / Lunch Out 12/08 Ordering System</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --surface: #ffffff;
+      --surface-soft: #f5efe6;
+      --border: #e5dacb;
+      --border-strong: #c9b9a3;
+      --ink: #2b241f;
+      --ink-muted: #6e6258;
+      --primary: #b83b2a;
+      --primary-hover: #992e1f;
+      --primary-soft: #fdf0ee;
+      --gold: #c98a1c;
+      --gold-soft: #fff8e6;
+      --seat-occ-bg: #e5e1dc;
+      --seat-occ-text: #8c837a;
+      --danger: #c62828;
+      --danger-soft: #ffebee;
+      --success: #2e7d32;
+      --success-soft: #edf7ed;
+      --shadow-sm: 0 2px 8px rgba(43, 36, 31, 0.06);
+      --shadow-md: 0 8px 24px rgba(43, 36, 31, 0.09);
+      --radius: 14px;
+      --radius-sm: 9px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Heiti TC", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      padding-bottom: 96px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(43, 36, 31, 0.04);
+    }
+
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #c94533, #8f2316);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 1px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 8px rgba(184, 59, 42, 0.28);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Language Switcher */
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .lang-btn:hover {
+      color: var(--primary);
+    }
+
+    .lang-btn.is-active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 1px 4px rgba(184, 59, 42, 0.28);
+    }
+
+    .btn-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn-link:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .btn-link .pill {
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      min-width: 22px;
+      text-align: center;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .sync-badge.is-cloud {
+      background: var(--success-soft);
+      border-color: #a5d6a7;
+      color: #1b5e20;
+    }
+
+    .sync-badge.is-syncing {
+      background: #e3f2fd;
+      border-color: #90caf9;
+      color: #1565c0;
+    }
+
+    .sync-badge.is-error {
+      background: var(--danger-soft);
+      border-color: #ef9a9a;
+      color: var(--danger);
+    }
+
+    .local-mode-banner {
+      display: none;
+      background: #fff4e5;
+      border: 1px solid #f0c38e;
+      border-left: 4px solid #d97706;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: #6b3f07;
+      line-height: 1.5;
+    }
+
+    .local-mode-banner.is-visible {
+      display: block;
+    }
+
+    .seat-sync-notice {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .seat-sync-notice.is-visible {
+      display: block;
+    }
+
+    .seat-sync-notice.is-warn {
+      background: var(--danger-soft);
+      border: 1px solid #ef9a9a;
+      color: var(--danger);
+    }
+
+    .seat-sync-notice.is-err {
+      background: #fff4e5;
+      border: 1px solid #f0c38e;
+      color: #7c4a03;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1220px;
+      margin: 22px auto 0;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 355px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Notices Banner */
+    .notice-banner {
+      background: var(--gold-soft);
+      border: 1px solid #ecd6a5;
+      border-left: 4px solid var(--gold);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: #5c4518;
+    }
+
+    .notice-banner-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .notice-list {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 6px 20px;
+    }
+
+    .notice-en {
+      display: block;
+      font-size: 12px;
+      color: #7c622c;
+    }
+
+    /* Step Card */
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s ease;
+    }
+
+    .step-card.has-error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.1);
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed var(--border);
+      flex-wrap: wrap;
+    }
+
+    .step-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+    }
+
+    .req-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .opt-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: var(--surface-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .step-sub {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .field-error {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .step-card.has-error .field-error {
+      display: block;
+    }
+
+    /* 01 Name Input */
+    .name-input-wrap {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .text-input {
+      width: 100%;
+      max-width: 460px;
+      padding: 12px 15px;
+      font-size: 15.5px;
+      font-family: inherit;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+
+    .text-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(184, 59, 42, 0.14);
+    }
+
+    /* 02 Seat Map */
+    .seat-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .seat-status-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+
+    .seat-status-box strong {
+      color: var(--primary);
+      font-size: 15px;
+    }
+
+    .seat-clear-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12.5px;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 2px 4px;
+    }
+
+    .seat-clear-btn:hover {
+      color: var(--primary);
+    }
+
+    .seat-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1.5px solid #444;
+      display: inline-block;
+    }
+
+    .swatch-free { background: #ffffff; border-color: #1a1a1a; }
+    .swatch-selected { background: var(--primary); border-color: var(--primary-hover); }
+    .swatch-occupied {
+      background: repeating-linear-gradient(
+        -45deg,
+        #e8e4df,
+        #e8e4df 4px,
+        #d8d2ca 4px,
+        #d8d2ca 8px
+      );
+      border-color: #b5aba0;
+    }
+
+    .seat-map-outer {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 18px 22px;
+      overflow-x: auto;
+    }
+
+    .seat-map-canvas {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      height: 840px;
+      background: #ffffff;
+    }
+
+    .map-table-label {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1a1a1a;
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .map-table-label.is-narrow {
+      font-size: 11px;
+    }
+
+    .map-wall {
+      position: absolute;
+      border: 1.5px solid #1a1a1a;
+      box-shadow: inset 0 0 0 2.5px #ffffff, inset 0 0 0 4px #1a1a1a;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13.5px;
+      letter-spacing: 2px;
+      color: #1a1a1a;
+      user-select: none;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .seat-btn {
+      position: absolute;
+      border: 1px solid #1a1a1a;
+      box-shadow: inset 0 0 0 0.5px #1a1a1a;
+      background: #ffffff;
+      color: #1a1a1a;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      transition: transform 0.12s ease, background-color 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    .seat-btn:hover:not(:disabled) {
+      z-index: 5;
+      transform: scale(1.06);
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 4px 12px rgba(184, 59, 42, 0.24);
+    }
+
+    .seat-btn:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 1px;
+      z-index: 6;
+    }
+
+    .seat-btn.is-selected {
+      background: var(--primary) !important;
+      border-color: var(--primary-hover) !important;
+      color: #ffffff !important;
+      z-index: 4;
+      box-shadow: 0 3px 10px rgba(184, 59, 42, 0.35) !important;
+    }
+
+    .seat-btn.is-occupied {
+      background: repeating-linear-gradient(
+        -45deg,
+        #ece8e3,
+        #ece8e3 4px,
+        #ded9d2 4px,
+        #ded9d2 8px
+      ) !important;
+      border-color: #b5aba0 !important;
+      box-shadow: none !important;
+      color: var(--seat-occ-text) !important;
+      cursor: not-allowed;
+      z-index: 1;
+    }
+
+    .seat-btn .seat-no {
+      line-height: 1.1;
+    }
+
+    .seat-btn .seat-occ-name {
+      font-size: 10px;
+      font-weight: 600;
+      max-width: 96%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.1;
+      margin-top: 1px;
+    }
+
+    /* 03 Soup Grid */
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+
+    .option-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+
+    .option-card:hover {
+      border-color: var(--primary);
+      background: #fffcfa;
+    }
+
+    .option-card.is-selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 2px rgba(184, 59, 42, 0.15);
+    }
+
+    .option-card input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .opt-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .opt-name-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .opt-name {
+      display: block;
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--ink);
+      line-height: 1.32;
+    }
+
+    .opt-name-en {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #5a4f46;
+      line-height: 1.3;
+      margin-top: 2px;
+    }
+
+    .opt-price {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .opt-price.is-free {
+      color: var(--success);
+    }
+
+    .opt-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+
+    .opt-desc-en {
+      display: block;
+      font-size: 11.5px;
+      color: #85786c;
+      line-height: 1.3;
+    }
+
+    /* 04 Main Filter & List */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.is-active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .search-input {
+      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      width: 245px;
+      max-width: 100%;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .main-category-heading {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      margin: 14px 0 8px;
+      padding-left: 8px;
+      border-left: 3px solid var(--gold);
+    }
+
+    .main-category-heading:first-child {
+      margin-top: 0;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .selected-main-banner {
+      display: none;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--success-soft);
+      border: 1px solid #c8e6c9;
+      color: #1b5e20;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .selected-main-banner.is-visible {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 05 Addons */
+    .addon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 10px;
+    }
+
+    .addon-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      transition: all 0.15s ease;
+    }
+
+    .addon-card.has-qty {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .addon-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .addon-name {
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.3;
+    }
+
+    .addon-name-en {
+      font-size: 12px;
+      font-weight: 600;
+      color: #5a4f46;
+      line-height: 1.25;
+      margin-top: 1px;
+    }
+
+    .addon-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .addon-meta .addon-price {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .qty-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s;
+    }
+
+    .qty-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .qty-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .qty-val {
+      min-width: 24px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 14.5px;
+    }
+
+    .btn-text-sm {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .btn-text-sm:hover {
+      background: var(--primary-soft);
+    }
+
+    /* Sticky Summary Sidebar */
+    .summary-card {
+      position: sticky;
+      top: 84px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .summary-title {
+      margin: 0 0 14px;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .summary-fee-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .summary-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .meta-box {
+      background: var(--surface-soft);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .meta-value {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .meta-value.is-empty {
+      color: #a6998a;
+      font-weight: 500;
+    }
+
+    .summary-lines {
+      border-top: 1px dashed var(--border);
+      border-bottom: 1px dashed var(--border);
+      padding: 12px 0;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .summary-row .lbl {
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      display: block;
+    }
+
+    .summary-row .val {
+      font-weight: 600;
+      color: var(--ink);
+      display: block;
+    }
+
+    .summary-row .val-en {
+      display: block;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .summary-row .val.is-empty {
+      color: #a6998a;
+      font-weight: 400;
+    }
+
+    .summary-row .amt {
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    .price-breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .price-row.total-row {
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1.5px solid var(--border);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 800;
+      align-items: baseline;
+    }
+
+    .price-row.total-row .total-amt {
+      font-size: 24px;
+      color: var(--primary);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: background 0.16s, transform 0.1s;
+      box-shadow: 0 4px 12px rgba(184, 59, 42, 0.28);
+    }
+
+    .submit-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .submit-btn:active {
+      transform: translateY(1px);
+    }
+
+    .form-alert {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .form-alert.is-visible {
+      display: block;
+    }
+
+    .summary-footer-links {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12.5px;
+    }
+
+    .summary-footer-links a {
+      color: var(--ink-muted);
+      text-decoration: underline;
+    }
+
+    .summary-footer-links a:hover {
+      color: var(--primary);
+    }
+
+    /* Mobile Bottom Bar */
+    .mobile-bar {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: rgba(255, 255, 255, 0.97);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 16px rgba(43, 36, 31, 0.1);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .mobile-bar-price {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .mobile-bar-price strong {
+      display: block;
+      font-size: 20px;
+      color: var(--primary);
+      line-height: 1.2;
+    }
+
+    .mobile-bar .submit-btn {
+      width: auto;
+      padding: 11px 18px;
+      font-size: 14px;
+    }
+
+    /* Menu Reference Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(25, 20, 16, 0.55);
+      padding: 20px;
+      overflow-y: auto;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-panel {
+      background: #fff;
+      border-radius: var(--radius);
+      max-width: 900px;
+      width: 100%;
+      margin: 20px auto;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 16.5px;
+    }
+
+    .modal-close {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .modal-body {
+      padding: 18px 20px 24px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+
+    .menu-ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+
+    .menu-ref-table th,
+    .menu-ref-table td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .menu-ref-table th {
+      background: var(--surface-soft);
+      font-weight: 700;
+    }
+
+    .menu-ref-table td.num {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .menu-ref-sub {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .menu-ref-sec-title {
+      margin: 14px 0 8px;
+      font-size: 15px;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 8px;
+    }
+
+    .empty-msg {
+      padding: 20px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+      .summary-card {
+        position: static;
+      }
+      .mobile-bar {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar-inner {
+        padding: 10px 14px;
+      }
+      .container {
+        padding: 0 12px;
+        margin-top: 14px;
+      }
+      .step-card {
+        padding: 16px 14px;
+      }
+      .seat-map-canvas {
+        height: 740px;
+      }
+      .seat-btn {
+        font-size: 12.5px;
+      }
+      .map-table-label {
+        font-size: 11px;
+      }
+      .map-table-label.is-narrow {
+        font-size: 10px;
+      }
+      .option-grid,
+      .main-grid,
+      .addon-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">12/08</div>
+        <div>
+          <h1 id="pageTitle">員工聚餐 12/08 點餐系統 / Lunch Out 12/08 Ordering System</h1>
+          <p id="pageSubtitle">請依序填寫姓名、點選座位圖，再選擇湯頭、主餐與加購商品 / Enter name, pick a seat, then choose soup, main &amp; add-ons</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="sync-badge" id="syncStatusBadge" role="status" aria-live="polite">本機單機模式 / Local Mode</span>
+        <button type="button" class="btn-link" id="syncNowBtn" hidden>↻ 立即同步 / Sync</button>
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="語言切換 / Language">
+          <button type="button" class="lang-btn is-active" data-lang="bi" aria-pressed="true">中/EN</button>
+          <button type="button" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" class="btn-link" id="openMenuModalBtn">完整菜單 / Full Menu</button>
+        <a href="records.html" class="btn-link" id="recordsLinkTop">
+          <span id="recordsLinkTopText">點餐紀錄 / Records</span> <span class="pill" id="orderCountBadge">0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left Column: Order Form -->
+    <form id="orderForm" novalidate>
+
+      <!-- Local Mode Hint Banner -->
+      <section class="local-mode-banner" id="localModeBanner" role="note"></section>
+
+      <!-- Menu Notes -->
+      <section class="notice-banner" aria-label="用餐須知 / Dining Notes">
+        <div class="notice-banner-title">
+          <span id="noticeTitle">用餐與收費說明 / Dining &amp; Pricing Notes</span>
+        </div>
+        <ul class="notice-list" id="menuNotesList"></ul>
+      </section>
+
+      <!-- 01 點餐人姓名 -->
+      <section class="step-card" id="stepName">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <span class="step-num">01</span>
+            <h2 class="step-title" id="titleStepName">點餐人姓名 / Name</h2>
+            <span class="req-tag" data-i18n-req>必填 / Required</span>
+          </div>
+          <span class="step-sub" id="subStepName">將顯示於點餐確認單與紀錄表 / Shown on confirmation &amp; order list</span>
+        </div>
+        <div class="name-input-wrap">
+          <input
+            type="text"
+            id="customerName"
+            class="text-input"
+            placeholder="請輸入您的姓名 / Enter your name (e.g. 王小明 / Alex)"
+            maxlength="30"
+            autocomplete="name"
+            required
+          >
+        </div>
+        <div class="field-error" id="errName">請輸入點餐人姓名。 / Please enter your name.</div>
+      </section>
+
+      <!-- 02 座位編號 -->
+      <section class="step-card" id="stepSeat">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <span class="step-num">02</span>
+            <h2 class="step-title" id="titleStepSeat">座位編號 / Seat No.</h2>
+            <span class="req-tag" data-i18n-req>必填 / Required</span>
+          </div>
+          <span class="step-sub" id="seatRemainText">剩餘 34 / 34 席</span>
+        </div>
+
+        <div class="seat-toolbar">
+          <div class="seat-status-box">
+            <span id="seatSelectedLabel">已選座位 / Selected:</span>
+            <strong id="selectedSeatDisplay">尚未選擇 / Not selected</strong>
+            <button type="button" class="seat-clear-btn" id="clearSeatBtn" hidden>清除重選 / Clear</button>
+          </div>
+          <div class="seat-legend">
+            <span class="legend-item"><span class="legend-swatch swatch-free"></span><span id="legendFree">可選 / Available</span></span>
+            <span class="legend-item"><span class="legend-swatch swatch-selected"></span><span id="legendSelected">目前所選 / Selected</span></span>
+            <span class="legend-item"><span class="legend-swatch swatch-occupied"></span><span id="legendOccupied">已有人點餐 / Taken</span></span>
+          </div>
+        </div>
+
+        <div class="seat-sync-notice" id="seatSyncNotice" role="alert"></div>
+
+        <input type="hidden" id="selectedSeatInput" name="seat" value="">
+
+        <div class="seat-map-outer">
+          <div class="seat-map-canvas" id="seatMapCanvas" role="group" aria-label="座位圖（編號1至34）/ Seat Map (1–34)"></div>
+        </div>
+        <div class="field-error" id="errSeat">請從上方座位圖點選一個尚未被預訂的座位編號。 / Please select an available seat from the map above.</div>
+      </section>
+
+      <!-- 03 湯頭 -->
+      <section class="step-card" id="stepSoup">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <span class="step-num">03</span>
+            <h2 class="step-title" id="titleStepSoup">湯頭（10選1） / Soup Base</h2>
+            <span class="req-tag" data-i18n-req>必填 / Required</span>
+          </div>
+          <span class="step-sub" id="subStepSoup">北海道昆布湯免費，其餘湯頭加價如標示 / Kombu broth is free; others as priced</span>
+        </div>
+        <div class="option-grid" id="soupGrid" role="radiogroup" aria-label="湯頭選擇 / Soup Base"></div>
+        <div class="field-error" id="errSoup">請選擇一種湯頭。 / Please select a soup base.</div>
+      </section>
+
+      <!-- 04 主餐 -->
+      <section class="step-card" id="stepMain">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <span class="step-num">04</span>
+            <h2 class="step-title" id="titleStepMain">主餐 / Main Course</h2>
+            <span class="req-tag" data-i18n-req>必填 / Required</span>
+          </div>
+          <span class="step-sub" id="subStepMain">消費套餐皆享野菜自助吧、副食、甜點、飲料 / All sets include veggie bar, sides, desserts &amp; drinks</span>
+        </div>
+
+        <div class="selected-main-banner" id="selectedMainBanner">
+          <span id="selectedMainBannerText"></span>
+          <button type="button" class="btn-text-sm" id="clearMainFilterBtn">檢視全部 / Show All</button>
+        </div>
+
+        <div class="filter-bar">
+          <div class="tab-group" id="mainTabs" role="tablist" aria-label="主餐分類 / Main Categories">
+            <button type="button" class="tab-btn is-active" data-cat="all" role="tab" aria-selected="true" id="tabAll">全部 / All</button>
+            <button type="button" class="tab-btn" data-cat="single" role="tab" aria-selected="false" id="tabSingle">個人主餐 / Individual</button>
+            <button type="button" class="tab-btn" data-cat="duo" role="tab" aria-selected="false" id="tabDuo">雙人主餐 / For 2</button>
+          </div>
+          <input type="search" id="mainSearchInput" class="search-input" placeholder="搜尋中英文菜名或食材 / Search menu...">
+        </div>
+
+        <div id="mainContainer" role="radiogroup" aria-label="主餐選擇 / Main Course"></div>
+        <div class="field-error" id="errMain">請選擇一項主餐。 / Please select a main course.</div>
+      </section>
+
+      <!-- 05 加購商品 -->
+      <section class="step-card" id="stepAddons">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <span class="step-num">05</span>
+            <h2 class="step-title" id="titleStepAddons">加購商品 / Add-ons</h2>
+            <span class="opt-tag" id="optTagAddons">選填・可複選 / Optional</span>
+          </div>
+          <div>
+            <span class="step-sub" id="addonCountText">尚未加購 / None selected</span>
+            <button type="button" class="btn-text-sm" id="clearAddonsBtn" hidden>清空加購 / Clear</button>
+          </div>
+        </div>
+        <div class="addon-grid" id="addonGrid"></div>
+      </section>
+
+    </form>
+
+    <!-- Right Column: Live Price Preview -->
+    <aside class="summary-card" aria-label="點餐明細與金額試算 / Order Summary">
+      <h2 class="summary-title">
+        <span id="summaryTitleText">點餐金額試算 / Order Summary</span>
+        <span class="summary-fee-tag" id="summaryFeeNote">另收10%服務費 / +10% fee</span>
+      </h2>
+
+      <div class="summary-meta">
+        <div class="meta-box">
+          <div class="meta-label" id="sumMetaNameLbl">01 姓名 / Name</div>
+          <div class="meta-value is-empty" id="sumName">尚未填寫 / Empty</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label" id="sumMetaSeatLbl">02 座位 / Seat</div>
+          <div class="meta-value is-empty" id="sumSeat">尚未選擇 / None</div>
+        </div>
+      </div>
+
+      <div class="summary-lines" id="summaryLines">
+        <div class="summary-row">
+          <div>
+            <span class="lbl" id="sumSoupLbl">03 湯頭 / Soup Base</span>
+            <span class="val is-empty" id="sumSoupName">尚未選擇 / None</span>
+            <span class="val-en" id="sumSoupNameEn"></span>
+          </div>
+          <span class="amt" id="sumSoupPrice">$0</span>
+        </div>
+        <div class="summary-row">
+          <div>
+            <span class="lbl" id="sumMainLbl">04 主餐 / Main Course</span>
+            <span class="val is-empty" id="sumMainName">尚未選擇 / None</span>
+            <span class="val-en" id="sumMainNameEn"></span>
+          </div>
+          <span class="amt" id="sumMainPrice">$0</span>
+        </div>
+        <div id="sumAddonsWrap"></div>
+      </div>
+
+      <div class="price-breakdown">
+        <div class="price-row">
+          <span id="lblSubtotal">餐點小計 / Subtotal</span>
+          <strong id="sumSubtotal">$0</strong>
+        </div>
+        <div class="price-row">
+          <span id="lblServiceFee">10% 服務費 / 10% Service Charge</span>
+          <strong id="sumServiceFee">$0</strong>
+        </div>
+        <div class="price-row total-row">
+          <span id="lblTotal">應付總計 / Total</span>
+          <span class="total-amt" id="sumTotal">$0</span>
+        </div>
+      </div>
+
+      <button type="button" class="submit-btn" id="submitOrderBtn">送出點餐 / Submit Order</button>
+      <div class="form-alert" id="formAlert" role="alert"></div>
+
+      <div class="summary-footer-links">
+        <a href="records.html" id="recordsLinkBottom">查看全部點餐紀錄表 / View All Orders →</a>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Mobile Sticky Footer Bar -->
+  <div class="mobile-bar" aria-label="快速送出列 / Quick Submit">
+    <div class="mobile-bar-price">
+      <span id="mobileTotalLbl">含10%服務費總計 / Total (incl. 10%)</span>
+      <strong id="mobileTotal">$0</strong>
+    </div>
+    <button type="button" class="submit-btn" id="mobileSubmitBtn">送出點餐 / Submit</button>
+  </div>
+
+  <!-- Full Menu Modal -->
+  <div class="modal-backdrop" id="menuModal" role="dialog" aria-modal="true" aria-labelledby="menuModalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="menuModalTitle">12/08 完整菜單價目表 / Full Menu (+10% Service Charge)</h2>
+        <button type="button" class="modal-close" id="closeMenuModalBtn">關閉 / Close ✕</button>
+      </div>
+      <div class="modal-body" id="menuModalBody"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="config.js"></script>
+  <script src="store.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var DATA = window.MENU_DATA;
+      var STORE = window.OrderStore;
+      var LANG_KEY = (DATA && DATA.langKey) ? DATA.langKey : 'dinnerLang_1208';
+
+      function readSavedLang() {
+        try {
+          var v = window.localStorage.getItem(LANG_KEY);
+          if (v === 'bi' || v === 'zh' || v === 'en') return v;
+        } catch (e) {
+          // ignore
+        }
+        return 'bi';
+      }
+
+      function saveLang(lang) {
+        try {
+          window.localStorage.setItem(LANG_KEY, lang);
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      // State
+      var state = {
+        lang: readSavedLang(),
+        name: '',
+        seat: '',
+        soupId: '',
+        mainId: '',
+        addonQty: {}, // id -> number
+        mainCat: 'all',
+        mainQuery: '',
+        lastSeatErrKind: 'empty', // 'empty' | 'taken'
+        lastTakenSeat: '',
+        lastTakenBy: '',
+        lastErrorKeys: [], // for re-rendering formAlert on language switch
+        customAlert: null, // { zh, en } for server/network errors
+        stolenNotice: null, // { seat, by } when polling detects selected seat was taken
+        isSubmitting: false,
+        isSyncing: false,
+        syncState: STORE.isCloudEnabled() ? 'ok' : 'local' // 'local' | 'ok' | 'syncing' | 'error'
+      };
+
+      // Text dictionary helper
+      function t(zh, en, sep) {
+        if (state.lang === 'zh') return zh;
+        if (state.lang === 'en') return en;
+        return zh + (sep !== undefined ? sep : ' / ') + en;
+      }
+
+      // DOM refs
+      var el = {
+        pageTitle: document.getElementById('pageTitle'),
+        pageSubtitle: document.getElementById('pageSubtitle'),
+        syncStatusBadge: document.getElementById('syncStatusBadge'),
+        syncNowBtn: document.getElementById('syncNowBtn'),
+        localModeBanner: document.getElementById('localModeBanner'),
+        seatSyncNotice: document.getElementById('seatSyncNotice'),
+        langSwitch: document.getElementById('langSwitch'),
+        openMenuModalBtn: document.getElementById('openMenuModalBtn'),
+        recordsLinkTopText: document.getElementById('recordsLinkTopText'),
+        orderCountBadge: document.getElementById('orderCountBadge'),
+        noticeTitle: document.getElementById('noticeTitle'),
+        menuNotesList: document.getElementById('menuNotesList'),
+        form: document.getElementById('orderForm'),
+        stepName: document.getElementById('stepName'),
+        stepSeat: document.getElementById('stepSeat'),
+        stepSoup: document.getElementById('stepSoup'),
+        stepMain: document.getElementById('stepMain'),
+        titleStepName: document.getElementById('titleStepName'),
+        subStepName: document.getElementById('subStepName'),
+        titleStepSeat: document.getElementById('titleStepSeat'),
+        titleStepSoup: document.getElementById('titleStepSoup'),
+        subStepSoup: document.getElementById('subStepSoup'),
+        titleStepMain: document.getElementById('titleStepMain'),
+        subStepMain: document.getElementById('subStepMain'),
+        titleStepAddons: document.getElementById('titleStepAddons'),
+        optTagAddons: document.getElementById('optTagAddons'),
+        customerName: document.getElementById('customerName'),
+        errName: document.getElementById('errName'),
+        seatSelectedLabel: document.getElementById('seatSelectedLabel'),
+        selectedSeatDisplay: document.getElementById('selectedSeatDisplay'),
+        selectedSeatInput: document.getElementById('selectedSeatInput'),
+        clearSeatBtn: document.getElementById('clearSeatBtn'),
+        seatRemainText: document.getElementById('seatRemainText'),
+        legendFree: document.getElementById('legendFree'),
+        legendSelected: document.getElementById('legendSelected'),
+        legendOccupied: document.getElementById('legendOccupied'),
+        seatMapCanvas: document.getElementById('seatMapCanvas'),
+        errSeat: document.getElementById('errSeat'),
+        soupGrid: document.getElementById('soupGrid'),
+        errSoup: document.getElementById('errSoup'),
+        mainTabs: document.getElementById('mainTabs'),
+        tabAll: document.getElementById('tabAll'),
+        tabSingle: document.getElementById('tabSingle'),
+        tabDuo: document.getElementById('tabDuo'),
+        mainSearchInput: document.getElementById('mainSearchInput'),
+        mainContainer: document.getElementById('mainContainer'),
+        errMain: document.getElementById('errMain'),
+        selectedMainBanner: document.getElementById('selectedMainBanner'),
+        selectedMainBannerText: document.getElementById('selectedMainBannerText'),
+        clearMainFilterBtn: document.getElementById('clearMainFilterBtn'),
+        addonGrid: document.getElementById('addonGrid'),
+        addonCountText: document.getElementById('addonCountText'),
+        clearAddonsBtn: document.getElementById('clearAddonsBtn'),
+        summaryTitleText: document.getElementById('summaryTitleText'),
+        summaryFeeNote: document.getElementById('summaryFeeNote'),
+        sumMetaNameLbl: document.getElementById('sumMetaNameLbl'),
+        sumMetaSeatLbl: document.getElementById('sumMetaSeatLbl'),
+        sumName: document.getElementById('sumName'),
+        sumSeat: document.getElementById('sumSeat'),
+        sumSoupLbl: document.getElementById('sumSoupLbl'),
+        sumSoupName: document.getElementById('sumSoupName'),
+        sumSoupNameEn: document.getElementById('sumSoupNameEn'),
+        sumSoupPrice: document.getElementById('sumSoupPrice'),
+        sumMainLbl: document.getElementById('sumMainLbl'),
+        sumMainName: document.getElementById('sumMainName'),
+        sumMainNameEn: document.getElementById('sumMainNameEn'),
+        sumMainPrice: document.getElementById('sumMainPrice'),
+        sumAddonsWrap: document.getElementById('sumAddonsWrap'),
+        lblSubtotal: document.getElementById('lblSubtotal'),
+        lblServiceFee: document.getElementById('lblServiceFee'),
+        lblTotal: document.getElementById('lblTotal'),
+        sumSubtotal: document.getElementById('sumSubtotal'),
+        sumServiceFee: document.getElementById('sumServiceFee'),
+        sumTotal: document.getElementById('sumTotal'),
+        mobileTotalLbl: document.getElementById('mobileTotalLbl'),
+        mobileTotal: document.getElementById('mobileTotal'),
+        submitOrderBtn: document.getElementById('submitOrderBtn'),
+        mobileSubmitBtn: document.getElementById('mobileSubmitBtn'),
+        recordsLinkBottom: document.getElementById('recordsLinkBottom'),
+        formAlert: document.getElementById('formAlert'),
+        closeMenuModalBtn: document.getElementById('closeMenuModalBtn'),
+        menuModal: document.getElementById('menuModal'),
+        menuModalTitle: document.getElementById('menuModalTitle'),
+        menuModalBody: document.getElementById('menuModalBody')
+      };
+
+      function fmtMoney(n) {
+        return '$' + (Number(n) || 0).toLocaleString('zh-TW');
+      }
+
+      function findById(arr, id) {
+        for (var i = 0; i < arr.length; i++) {
+          if (arr[i].id === id) return arr[i];
+        }
+        return null;
+      }
+
+      function getOccupiedMap() {
+        var orders = STORE.getAll();
+        var map = {};
+        for (var i = 0; i < orders.length; i++) {
+          var s = String(orders[i].seat || '').trim();
+          if (s) map[s] = orders[i];
+        }
+        return map;
+      }
+
+      function formatSeatWithTable(seatId) {
+        var zhTbl = DATA.tableOfSeat ? DATA.tableOfSeat(seatId) : '';
+        var enTbl = DATA.tableOfSeatEn ? DATA.tableOfSeatEn(seatId) : '';
+        if (state.lang === 'zh') {
+          return seatId + ' 號' + (zhTbl ? '（' + zhTbl + '）' : '');
+        }
+        if (state.lang === 'en') {
+          return 'Seat #' + seatId + (enTbl ? ' (' + enTbl + ')' : '');
+        }
+        return seatId + ' 號 / #' + seatId + (zhTbl ? ' (' + zhTbl + (enTbl ? ' · ' + enTbl : '') + ')' : '');
+      }
+
+      function formatTableLabelOnMap(tbl) {
+        var zh = tbl.name;
+        var en = tbl.nameEn || tbl.name;
+        if (state.lang === 'zh') return zh;
+        if (state.lang === 'en') return en;
+        // Compact label on 1-column tables so text never overflows or clips
+        if (tbl.label.w <= 1) {
+          var shortEn = en.replace(/^Table\s+/i, 'T');
+          return zh + ' / ' + shortEn;
+        }
+        return zh + ' / ' + en;
+      }
+
+      function formatItemDesc(item) {
+        var zh = item.desc || '';
+        var en = item.descEn || '';
+        if (state.lang === 'zh') return { main: zh, sub: '' };
+        if (state.lang === 'en') return { main: en || zh, sub: '' };
+        if (!zh && !en) return { main: '', sub: '' };
+        if (zh && en && zh !== en) return { main: zh, sub: en };
+        return { main: zh || en, sub: '' };
+      }
+
+      function formatItemInline(item) {
+        if (!item) return '';
+        if (state.lang === 'zh') return item.name;
+        if (state.lang === 'en') return item.nameEn || item.name;
+        return item.nameEn ? (item.name + ' / ' + item.nameEn) : item.name;
+      }
+
+      /* ====== Static UI Text Sync ====== */
+      function updateStaticLabels() {
+        document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-Hant';
+        var titleZh = DATA.title || '員工聚餐 12/08 點餐系統';
+        var titleEn = DATA.titleEn || 'Lunch Out 12/08 Ordering System';
+        var fullTitle = t(titleZh, titleEn);
+        el.pageTitle.textContent = fullTitle;
+        document.title = fullTitle;
+
+        el.pageSubtitle.textContent = t(
+          '請依序填寫姓名、點選座位圖，再選擇湯頭、主餐與加購商品',
+          'Enter your name, pick a seat on the map, then choose soup, main & add-ons'
+        );
+        el.openMenuModalBtn.textContent = t('完整菜單價目表', 'Full Menu');
+        el.recordsLinkTopText.textContent = t('查看點餐紀錄', 'Order List');
+        el.noticeTitle.textContent = t('用餐與收費說明', 'Dining & Pricing Notes');
+
+        var reqTags = document.querySelectorAll('[data-i18n-req]');
+        var reqText = t('必填', 'Required');
+        for (var i = 0; i < reqTags.length; i++) {
+          reqTags[i].textContent = reqText;
+        }
+
+        el.titleStepName.textContent = t('點餐人姓名', 'Name');
+        el.subStepName.textContent = t('將顯示於點餐確認單與紀錄表', 'Shown on your confirmation & order list');
+        el.customerName.placeholder = t('請輸入您的姓名（例：王小明）', 'Enter your name (e.g. Alex Chen)');
+        el.errName.textContent = t('請輸入點餐人姓名。', 'Please enter your name.');
+
+        el.titleStepSeat.textContent = t('座位編號', 'Seat No.');
+        el.seatSelectedLabel.textContent = t('已選座位：', 'Selected Seat: ');
+        el.clearSeatBtn.textContent = t('清除重選', 'Clear');
+        el.legendFree.textContent = t('可選', 'Available');
+        el.legendSelected.textContent = t('目前所選', 'Selected');
+        el.legendOccupied.textContent = t('已有人點餐', 'Taken');
+        updateSeatErrorText();
+
+        el.titleStepSoup.textContent = t('湯頭（10選1）', 'Soup Base (Choose 1 of 10)');
+        el.subStepSoup.textContent = t('北海道昆布湯免費，其餘湯頭加價如標示', 'Hokkaido Kombu broth is free; others as priced');
+        el.errSoup.textContent = t('請選擇一種湯頭。', 'Please select a soup base.');
+
+        el.titleStepMain.textContent = t('主餐', 'Main Course');
+        el.subStepMain.textContent = t('消費套餐皆享野菜自助吧、副食、甜點、飲料', 'All sets include 20+ veggie bar, sides, desserts & drinks');
+        el.clearMainFilterBtn.textContent = t('檢視全部', 'Show All');
+        el.tabAll.textContent = t('全部主餐', 'All');
+        el.tabSingle.textContent = t('個人主餐', 'Individual');
+        el.tabDuo.textContent = t('雙人主餐', 'For 2');
+        el.mainSearchInput.placeholder = t('搜尋中英文菜名或食材...', 'Search dishes in EN / 中文...');
+        el.errMain.textContent = t('請選擇一項主餐。', 'Please select a main course.');
+
+        el.titleStepAddons.textContent = t('加購商品（單點）', 'Add-ons (À la carte)');
+        el.optTagAddons.textContent = t('選填・可複選', 'Optional · Multi-select');
+        el.clearAddonsBtn.textContent = t('清空加購', 'Clear Add-ons');
+
+        el.summaryTitleText.textContent = t('點餐金額試算', 'Order Summary');
+        el.summaryFeeNote.textContent = t('另收10%服務費', '+10% Service Charge');
+        el.sumMetaNameLbl.textContent = t('01 姓名', '01 Name');
+        el.sumMetaSeatLbl.textContent = t('02 座位', '02 Seat');
+        el.sumSoupLbl.textContent = t('03 湯頭', '03 Soup Base');
+        el.sumMainLbl.textContent = t('04 主餐', '04 Main Course');
+        el.lblSubtotal.textContent = t('餐點小計', 'Subtotal');
+        el.lblServiceFee.textContent = t('10% 服務費（四捨五入）', '10% Service Charge (rounded)');
+        el.lblTotal.textContent = t('應付總計', 'Total');
+        updateSubmitButtons();
+        el.recordsLinkBottom.textContent = t('查看全部點餐紀錄表', 'View All Order Records') + ' →';
+        el.mobileTotalLbl.textContent = t('含10%服務費總計', 'Total (incl. 10% fee)');
+        el.menuModalTitle.textContent = t('12/08 完整菜單價目表（另收 10% 服務費）', '12/08 Full Menu (+10% Service Charge)');
+        el.closeMenuModalBtn.textContent = t('關閉', 'Close') + ' ✕';
+
+        // Sync language switch buttons
+        var btns = el.langSwitch.querySelectorAll('.lang-btn');
+        for (var b = 0; b < btns.length; b++) {
+          var isAct = btns[b].dataset.lang === state.lang;
+          btns[b].classList.toggle('is-active', isAct);
+          btns[b].setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        }
+
+        updateSyncUi();
+        renderFormAlert();
+      }
+
+      function updateSubmitButtons() {
+        el.submitOrderBtn.disabled = state.isSubmitting;
+        el.mobileSubmitBtn.disabled = state.isSubmitting;
+        if (state.isSubmitting) {
+          el.submitOrderBtn.textContent = t('送出中…', 'Submitting…');
+          el.mobileSubmitBtn.textContent = t('送出中…', 'Submitting…');
+        } else {
+          el.submitOrderBtn.textContent = t('送出點餐', 'Submit Order');
+          el.mobileSubmitBtn.textContent = t('送出點餐', 'Submit');
+        }
+      }
+
+      function updateSyncUi() {
+        var cloud = STORE.isCloudEnabled();
+        el.syncStatusBadge.classList.remove('is-cloud', 'is-syncing', 'is-error');
+
+        if (!cloud) {
+          el.syncStatusBadge.textContent = t('本機單機模式', 'Local Mode');
+          el.syncNowBtn.hidden = true;
+          el.localModeBanner.classList.add('is-visible');
+          el.localModeBanner.textContent = t(
+            '目前為「單機模式」：尚未於 config.js 填入 Google Apps Script 雲端網址，多台電腦／手機之間不會即時同步座位（設定步驟請見「雲端同步部署說明.md」）。',
+            'Local Mode: Cloud API URL is not configured in config.js yet. Seats will NOT sync across different devices.'
+          );
+        } else {
+          el.localModeBanner.classList.remove('is-visible');
+          el.syncNowBtn.hidden = false;
+          el.syncNowBtn.disabled = state.isSyncing;
+          el.syncNowBtn.textContent = state.isSyncing
+            ? t('同步中…', 'Syncing…')
+            : ('↻ ' + t('立即同步', 'Sync Now'));
+
+          if (state.isSyncing) {
+            el.syncStatusBadge.classList.add('is-syncing');
+            el.syncStatusBadge.textContent = '☁ ' + t('雲端同步中…', 'Syncing…');
+          } else if (state.syncState === 'error') {
+            el.syncStatusBadge.classList.add('is-error');
+            el.syncStatusBadge.textContent = '⚠ ' + t('雲端連線異常', 'Cloud Sync Error');
+          } else {
+            el.syncStatusBadge.classList.add('is-cloud');
+            el.syncStatusBadge.textContent = '☁ ' + t('雲端即時同步中', 'Cloud Sync On');
+          }
+        }
+
+        // Seat sync notice (stolen seat warning or cloud error)
+        el.seatSyncNotice.classList.remove('is-visible', 'is-warn', 'is-err');
+        if (state.stolenNotice) {
+          var byTextZh = state.stolenNotice.by ? ('「' + state.stolenNotice.by + '」') : '他人';
+          var byTextEn = state.stolenNotice.by ? ('"' + state.stolenNotice.by + '"') : 'someone else';
+          el.seatSyncNotice.classList.add('is-visible', 'is-warn');
+          el.seatSyncNotice.textContent = t(
+            '提醒：您選取的 ' + state.stolenNotice.seat + ' 號座位已被 ' + byTextZh + ' 搶先預訂，已自動更新座位表，請改選其他空位。',
+            'Notice: Seat #' + state.stolenNotice.seat + ' you selected was just taken by ' + byTextEn + '. The seat map has been updated—please pick another seat.'
+          );
+        } else if (cloud && state.syncState === 'error') {
+          el.seatSyncNotice.classList.add('is-visible', 'is-err');
+          el.seatSyncNotice.textContent = t(
+            '無法連線至雲端座位表（目前顯示上次同步資料），請檢查網路後點右上角「立即同步」。',
+            'Unable to reach the cloud server (showing cached seats). Check your connection and click "Sync Now".'
+          );
+        } else {
+          el.seatSyncNotice.textContent = '';
+        }
+      }
+
+      function updateSeatErrorText() {
+        if (state.lastSeatErrKind === 'taken' && state.lastTakenSeat) {
+          var byZh = state.lastTakenBy ? ('「' + state.lastTakenBy + '」') : '其他人';
+          var byEn = state.lastTakenBy ? ('"' + state.lastTakenBy + '"') : 'someone else';
+          el.errSeat.textContent = t(
+            '座位 ' + state.lastTakenSeat + ' 號剛剛已被 ' + byZh + ' 預訂，請改選其他空位。',
+            'Seat #' + state.lastTakenSeat + ' was just taken by ' + byEn + '. Please pick another seat.'
+          );
+        } else {
+          el.errSeat.textContent = t(
+            '請從上方座位圖點選一個尚未被預訂的座位編號。',
+            'Please select an available seat from the seat map above.'
+          );
+        }
+      }
+
+      function renderNotes() {
+        el.menuNotesList.textContent = '';
+        var notesZh = DATA.notes || [];
+        var notesEn = DATA.notesEn || [];
+        var len = Math.max(notesZh.length, notesEn.length);
+        for (var i = 0; i < len; i++) {
+          var li = document.createElement('li');
+          var zh = notesZh[i] || '';
+          var en = notesEn[i] || '';
+          if (state.lang === 'zh') {
+            li.textContent = zh;
+          } else if (state.lang === 'en') {
+            li.textContent = en || zh;
+          } else {
+            li.appendChild(document.createTextNode(zh));
+            if (en) {
+              var enSpan = document.createElement('span');
+              enSpan.className = 'notice-en';
+              enSpan.textContent = en;
+              li.appendChild(enSpan);
+            }
+          }
+          el.menuNotesList.appendChild(li);
+        }
+      }
+
+      /* ====== Seat Map ====== */
+      function renderSeatMap() {
+        var occupied = getOccupiedMap();
+        var allOrders = STORE.getAll();
+        el.orderCountBadge.textContent = String(allOrders.length);
+
+        var totalSeats = DATA.seats.list.length;
+        var takenCount = 0;
+        for (var k = 0; k < DATA.seats.list.length; k++) {
+          if (occupied[DATA.seats.list[k]]) takenCount++;
+        }
+        var remain = Math.max(0, totalSeats - takenCount);
+        el.seatRemainText.textContent = t(
+          '剩餘 ' + remain + ' / ' + totalSeats + ' 席（已訂 ' + takenCount + ' 席）',
+          remain + ' / ' + totalSeats + ' available (' + takenCount + ' taken)'
+        );
+
+        // If currently selected seat was taken externally, clear it
+        if (state.seat && occupied[state.seat]) {
+          state.seat = '';
+          el.selectedSeatInput.value = '';
+        }
+
+        // Clear existing rendered elements
+        el.seatMapCanvas.textContent = '';
+
+        var cols = DATA.seats.cols;
+        var offsetY = DATA.seats.offsetY || 0;
+        var totalRows = DATA.seats.rows + offsetY;
+
+        function pctX(x) { return (x / cols * 100) + '%'; }
+        function pctY(y) { return ((y + offsetY) / totalRows * 100) + '%'; }
+        function pctW(w) { return (w / cols * 100) + '%'; }
+        function pctH(h) { return (h / totalRows * 100) + '%'; }
+
+        // Render walls
+        var walls = DATA.seats.walls || [];
+        for (var w = 0; w < walls.length; w++) {
+          var wl = walls[w];
+          var wallDiv = document.createElement('div');
+          wallDiv.className = 'map-wall';
+          wallDiv.style.left = pctX(wl.x);
+          wallDiv.style.top = pctY(wl.y);
+          wallDiv.style.width = pctW(wl.w);
+          wallDiv.style.height = pctH(wl.h);
+          wallDiv.textContent = t(wl.label, wl.labelEn || 'Wall');
+          el.seatMapCanvas.appendChild(wallDiv);
+        }
+
+        // Render tables & seats
+        var tables = DATA.seats.tables || [];
+        for (var tblIdx = 0; tblIdx < tables.length; tblIdx++) {
+          var tbl = tables[tblIdx];
+          var lbl = document.createElement('div');
+          lbl.className = 'map-table-label' + (tbl.label.w <= 1 ? ' is-narrow' : '');
+          lbl.style.left = pctX(tbl.label.x);
+          lbl.style.top = pctY(tbl.label.y);
+          lbl.style.width = pctW(tbl.label.w);
+          lbl.style.height = pctH(0.55);
+          lbl.textContent = formatTableLabelOnMap(tbl);
+          lbl.title = tbl.name + (tbl.nameEn ? ' / ' + tbl.nameEn : '');
+          el.seatMapCanvas.appendChild(lbl);
+
+          for (var s = 0; s < tbl.seats.length; s++) {
+            var seatObj = tbl.seats[s];
+            var seatId = String(seatObj.id);
+            var occOrder = occupied[seatId] || null;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'seat-btn';
+            if (occOrder) btn.classList.add('is-occupied');
+            if (state.seat === seatId) btn.classList.add('is-selected');
+
+            btn.style.left = pctX(seatObj.x);
+            btn.style.top = pctY(seatObj.y);
+            btn.style.width = pctW(1);
+            btn.style.height = pctH(1);
+            btn.dataset.seatId = seatId;
+
+            var numSpan = document.createElement('span');
+            numSpan.className = 'seat-no';
+            numSpan.textContent = seatId;
+            btn.appendChild(numSpan);
+
+            var tblDisp = t(tbl.name, tbl.nameEn || tbl.name);
+            if (occOrder) {
+              btn.disabled = true;
+              var occName = document.createElement('span');
+              occName.className = 'seat-occ-name';
+              occName.textContent = occOrder.name || t('已訂', 'Taken');
+              btn.appendChild(occName);
+              btn.title = tblDisp + ' · ' + t(
+                '座位 ' + seatId + ' 已被 ' + (occOrder.name || '他人') + ' 預訂',
+                'Seat #' + seatId + ' taken by ' + (occOrder.name || 'someone')
+              );
+              btn.setAttribute('aria-label', btn.title);
+            } else {
+              btn.title = tblDisp + ' · ' + t('點選座位 ' + seatId, 'Select Seat #' + seatId);
+              btn.setAttribute('aria-label', btn.title + (state.seat === seatId ? t('（已選擇）', ' (Selected)') : ''));
+              btn.setAttribute('aria-pressed', state.seat === seatId ? 'true' : 'false');
+            }
+
+            el.seatMapCanvas.appendChild(btn);
+          }
+        }
+
+        updateSeatDisplay();
+      }
+
+      function updateSeatDisplay() {
+        el.selectedSeatInput.value = state.seat;
+        if (state.seat) {
+          el.selectedSeatDisplay.textContent = formatSeatWithTable(state.seat);
+          el.clearSeatBtn.hidden = false;
+        } else {
+          el.selectedSeatDisplay.textContent = t('尚未選擇', 'Not selected');
+          el.clearSeatBtn.hidden = true;
+        }
+      }
+
+      el.seatMapCanvas.addEventListener('click', function (e) {
+        var btn = e.target.closest('.seat-btn');
+        if (!btn || btn.disabled) return;
+        var seatId = btn.dataset.seatId;
+        state.seat = seatId;
+        state.lastSeatErrKind = 'empty';
+        state.lastTakenBy = '';
+        state.stolenNotice = null;
+        el.stepSeat.classList.remove('has-error');
+        hideFormAlert();
+        renderSeatMap();
+        updateSummary();
+        updateSyncUi();
+      });
+
+      el.clearSeatBtn.addEventListener('click', function () {
+        state.seat = '';
+        renderSeatMap();
+        updateSummary();
+      });
+
+      /* ====== 03 Soups ====== */
+      function renderSoups() {
+        el.soupGrid.textContent = '';
+        for (var i = 0; i < DATA.soups.length; i++) {
+          var soup = DATA.soups[i];
+          var label = document.createElement('label');
+          label.className = 'option-card' + (state.soupId === soup.id ? ' is-selected' : '');
+
+          var radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = 'soup';
+          radio.value = soup.id;
+          radio.checked = state.soupId === soup.id;
+
+          var top = document.createElement('div');
+          top.className = 'opt-top';
+
+          var nameWrap = document.createElement('div');
+          nameWrap.className = 'opt-name-wrap';
+
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'opt-name';
+          nameSpan.textContent = state.lang === 'en' ? (soup.nameEn || soup.name) : soup.name;
+          nameWrap.appendChild(nameSpan);
+
+          if (state.lang === 'bi' && soup.nameEn) {
+            var nameEnSpan = document.createElement('span');
+            nameEnSpan.className = 'opt-name-en';
+            nameEnSpan.textContent = soup.nameEn;
+            nameWrap.appendChild(nameEnSpan);
+          }
+
+          var priceSpan = document.createElement('span');
+          priceSpan.className = 'opt-price' + (soup.price === 0 ? ' is-free' : '');
+          priceSpan.textContent = soup.price === 0 ? t('免費', 'Free') + ' $0' : '+' + fmtMoney(soup.price);
+
+          top.appendChild(nameWrap);
+          top.appendChild(priceSpan);
+          label.appendChild(radio);
+          label.appendChild(top);
+
+          var d = formatItemDesc(soup);
+          if (d.main) {
+            var descDiv = document.createElement('div');
+            descDiv.className = 'opt-desc';
+            descDiv.appendChild(document.createTextNode(d.main));
+            if (d.sub) {
+              var descEnSpan = document.createElement('span');
+              descEnSpan.className = 'opt-desc-en';
+              descEnSpan.textContent = d.sub;
+              descDiv.appendChild(descEnSpan);
+            }
+            label.appendChild(descDiv);
+          }
+
+          el.soupGrid.appendChild(label);
+        }
+      }
+
+      el.soupGrid.addEventListener('change', function (e) {
+        if (e.target && e.target.name === 'soup') {
+          state.soupId = e.target.value;
+          el.stepSoup.classList.remove('has-error');
+          hideFormAlert();
+          renderSoups();
+          updateSummary();
+        }
+      });
+
+      /* ====== 04 Mains ====== */
+      function renderMains() {
+        el.mainContainer.textContent = '';
+        var q = state.mainQuery.trim().toLowerCase();
+
+        var singleCat = findById(DATA.mainCategories || [], 'single');
+        var duoCat = findById(DATA.mainCategories || [], 'duo');
+        var singleTitle = t(
+          singleCat ? singleCat.name : '個人主餐（肉品／海鮮）',
+          singleCat && singleCat.nameEn ? singleCat.nameEn : 'Individual Mains (Meat / Seafood)'
+        );
+        var duoTitle = t(
+          duoCat ? duoCat.name : '雙人主餐',
+          duoCat && duoCat.nameEn ? duoCat.nameEn : 'Two-Person Sets'
+        );
+
+        var groups = [];
+        if (state.mainCat === 'all') {
+          groups = [
+            { id: 'single', title: singleTitle },
+            { id: 'duo', title: duoTitle }
+          ];
+        } else if (state.mainCat === 'single') {
+          groups = [{ id: 'single', title: singleTitle }];
+        } else {
+          groups = [{ id: 'duo', title: duoTitle }];
+        }
+
+        var totalShown = 0;
+
+        for (var g = 0; g < groups.length; g++) {
+          var grp = groups[g];
+          var items = [];
+          for (var i = 0; i < DATA.mains.length; i++) {
+            var m = DATA.mains[i];
+            if (m.category !== grp.id) continue;
+            if (q) {
+              var hay = (
+                (m.name || '') + ' ' +
+                (m.nameEn || '') + ' ' +
+                (m.desc || '') + ' ' +
+                (m.descEn || '')
+              ).toLowerCase();
+              if (hay.indexOf(q) === -1) continue;
+            }
+            items.push(m);
+          }
+          if (items.length === 0) continue;
+          totalShown += items.length;
+
+          var h3 = document.createElement('div');
+          h3.className = 'main-category-heading';
+          h3.textContent = grp.title + ' (' + items.length + ')';
+          el.mainContainer.appendChild(h3);
+
+          var grid = document.createElement('div');
+          grid.className = 'main-grid';
+
+          for (var j = 0; j < items.length; j++) {
+            var main = items[j];
+            var label = document.createElement('label');
+            label.className = 'option-card' + (state.mainId === main.id ? ' is-selected' : '');
+
+            var radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'main';
+            radio.value = main.id;
+            radio.checked = state.mainId === main.id;
+
+            var top = document.createElement('div');
+            top.className = 'opt-top';
+
+            var nameWrap = document.createElement('div');
+            nameWrap.className = 'opt-name-wrap';
+
+            var nameSpan = document.createElement('span');
+            nameSpan.className = 'opt-name';
+            nameSpan.textContent = state.lang === 'en' ? (main.nameEn || main.name) : main.name;
+            nameWrap.appendChild(nameSpan);
+
+            if (state.lang === 'bi' && main.nameEn) {
+              var nameEnSpan = document.createElement('span');
+              nameEnSpan.className = 'opt-name-en';
+              nameEnSpan.textContent = main.nameEn;
+              nameWrap.appendChild(nameEnSpan);
+            }
+
+            var priceSpan = document.createElement('span');
+            priceSpan.className = 'opt-price';
+            priceSpan.textContent = fmtMoney(main.price);
+
+            top.appendChild(nameWrap);
+            top.appendChild(priceSpan);
+            label.appendChild(radio);
+            label.appendChild(top);
+
+            var d = formatItemDesc(main);
+            if (d.main) {
+              var descDiv = document.createElement('div');
+              descDiv.className = 'opt-desc';
+              descDiv.appendChild(document.createTextNode(d.main));
+              if (d.sub) {
+                var descEnSpan = document.createElement('span');
+                descEnSpan.className = 'opt-desc-en';
+                descEnSpan.textContent = d.sub;
+                descDiv.appendChild(descEnSpan);
+              }
+              label.appendChild(descDiv);
+            }
+
+            grid.appendChild(label);
+          }
+
+          el.mainContainer.appendChild(grid);
+        }
+
+        if (totalShown === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'empty-msg';
+          empty.textContent = t(
+            '找不到符合「' + state.mainQuery + '」的主餐，請嘗試其他關鍵字。',
+            'No main courses match "' + state.mainQuery + '". Try another keyword.'
+          );
+          el.mainContainer.appendChild(empty);
+        }
+
+        var selMain = findById(DATA.mains, state.mainId);
+        if (selMain) {
+          el.selectedMainBanner.classList.add('is-visible');
+          el.selectedMainBannerText.textContent = t('已選主餐：', 'Selected Main: ') +
+            formatItemInline(selMain) + ' (' + fmtMoney(selMain.price) + ')';
+        } else {
+          el.selectedMainBanner.classList.remove('is-visible');
+        }
+      }
+
+      el.mainContainer.addEventListener('change', function (e) {
+        if (e.target && e.target.name === 'main') {
+          state.mainId = e.target.value;
+          el.stepMain.classList.remove('has-error');
+          hideFormAlert();
+          renderMains();
+          updateSummary();
+        }
+      });
+
+      el.mainTabs.addEventListener('click', function (e) {
+        var btn = e.target.closest('.tab-btn');
+        if (!btn) return;
+        state.mainCat = btn.dataset.cat;
+        var allTabs = el.mainTabs.querySelectorAll('.tab-btn');
+        for (var i = 0; i < allTabs.length; i++) {
+          var active = allTabs[i] === btn;
+          allTabs[i].classList.toggle('is-active', active);
+          allTabs[i].setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+        renderMains();
+      });
+
+      el.mainSearchInput.addEventListener('input', function () {
+        state.mainQuery = el.mainSearchInput.value;
+        renderMains();
+      });
+
+      el.mainSearchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+        }
+      });
+
+      el.clearMainFilterBtn.addEventListener('click', function () {
+        state.mainCat = 'all';
+        state.mainQuery = '';
+        el.mainSearchInput.value = '';
+        var allTabs = el.mainTabs.querySelectorAll('.tab-btn');
+        for (var i = 0; i < allTabs.length; i++) {
+          var isAll = allTabs[i].dataset.cat === 'all';
+          allTabs[i].classList.toggle('is-active', isAll);
+          allTabs[i].setAttribute('aria-selected', isAll ? 'true' : 'false');
+        }
+        renderMains();
+      });
+
+      /* ====== 05 Addons ====== */
+      function renderAddons() {
+        el.addonGrid.textContent = '';
+        var totalItems = 0;
+
+        for (var i = 0; i < DATA.addons.length; i++) {
+          var addon = DATA.addons[i];
+          var qty = state.addonQty[addon.id] || 0;
+          totalItems += qty;
+
+          var card = document.createElement('div');
+          card.className = 'addon-card' + (qty > 0 ? ' has-qty' : '');
+
+          var info = document.createElement('div');
+          info.className = 'addon-info';
+
+          var nameDiv = document.createElement('div');
+          nameDiv.className = 'addon-name';
+          nameDiv.textContent = state.lang === 'en' ? (addon.nameEn || addon.name) : addon.name;
+          info.appendChild(nameDiv);
+
+          if (state.lang === 'bi' && addon.nameEn) {
+            var nameEnDiv = document.createElement('div');
+            nameEnDiv.className = 'addon-name-en';
+            nameEnDiv.textContent = addon.nameEn;
+            info.appendChild(nameEnDiv);
+          }
+
+          var metaDiv = document.createElement('div');
+          metaDiv.className = 'addon-meta';
+          var priceSpan = document.createElement('span');
+          priceSpan.className = 'addon-price';
+          priceSpan.textContent = fmtMoney(addon.price);
+          metaDiv.appendChild(priceSpan);
+
+          var d = formatItemDesc(addon);
+          if (d.main) {
+            var descTxt = d.sub ? (d.main + ' / ' + d.sub) : d.main;
+            metaDiv.appendChild(document.createTextNode(' · ' + descTxt));
+          }
+
+          info.appendChild(metaDiv);
+
+          var ctrl = document.createElement('div');
+          ctrl.className = 'qty-control';
+
+          var minusBtn = document.createElement('button');
+          minusBtn.type = 'button';
+          minusBtn.className = 'qty-btn';
+          minusBtn.textContent = '−';
+          minusBtn.disabled = qty <= 0;
+          minusBtn.dataset.action = 'dec';
+          minusBtn.dataset.addonId = addon.id;
+          minusBtn.setAttribute('aria-label', t('減少 ' + addon.name, 'Decrease ' + (addon.nameEn || addon.name)));
+
+          var valSpan = document.createElement('span');
+          valSpan.className = 'qty-val';
+          valSpan.textContent = String(qty);
+
+          var plusBtn = document.createElement('button');
+          plusBtn.type = 'button';
+          plusBtn.className = 'qty-btn';
+          plusBtn.textContent = '+';
+          plusBtn.dataset.action = 'inc';
+          plusBtn.dataset.addonId = addon.id;
+          plusBtn.setAttribute('aria-label', t('增加 ' + addon.name, 'Increase ' + (addon.nameEn || addon.name)));
+
+          ctrl.appendChild(minusBtn);
+          ctrl.appendChild(valSpan);
+          ctrl.appendChild(plusBtn);
+
+          card.appendChild(info);
+          card.appendChild(ctrl);
+          el.addonGrid.appendChild(card);
+        }
+
+        if (totalItems > 0) {
+          el.addonCountText.textContent = t('已加購 ' + totalItems + ' 份', totalItems + ' item' + (totalItems > 1 ? 's' : '') + ' added');
+          el.clearAddonsBtn.hidden = false;
+        } else {
+          el.addonCountText.textContent = t('尚未加購', 'None selected');
+          el.clearAddonsBtn.hidden = true;
+        }
+      }
+
+      el.addonGrid.addEventListener('click', function (e) {
+        var btn = e.target.closest('.qty-btn');
+        if (!btn) return;
+        var id = btn.dataset.addonId;
+        var cur = state.addonQty[id] || 0;
+        if (btn.dataset.action === 'inc') {
+          state.addonQty[id] = Math.min(99, cur + 1);
+        } else if (btn.dataset.action === 'dec') {
+          if (cur <= 1) {
+            delete state.addonQty[id];
+          } else {
+            state.addonQty[id] = cur - 1;
+          }
+        }
+        renderAddons();
+        updateSummary();
+      });
+
+      el.clearAddonsBtn.addEventListener('click', function () {
+        state.addonQty = {};
+        renderAddons();
+        updateSummary();
+      });
+
+      /* ====== Name Input ====== */
+      function syncNameFromInput() {
+        state.name = el.customerName.value || '';
+        if (state.name.trim()) {
+          el.stepName.classList.remove('has-error');
+          hideFormAlert();
+        }
+        updateSummary();
+      }
+      el.customerName.addEventListener('input', syncNameFromInput);
+      el.customerName.addEventListener('change', syncNameFromInput);
+
+      /* ====== Live Price Preview ====== */
+      function getSelectedAddonsList() {
+        var list = [];
+        for (var i = 0; i < DATA.addons.length; i++) {
+          var a = DATA.addons[i];
+          var qty = state.addonQty[a.id] || 0;
+          if (qty > 0) {
+            list.push({ id: a.id, name: a.name, nameEn: a.nameEn || '', price: a.price, qty: qty });
+          }
+        }
+        return list;
+      }
+
+      function updateSummary() {
+        var trimmedName = state.name.trim();
+        if (trimmedName) {
+          el.sumName.textContent = trimmedName;
+          el.sumName.classList.remove('is-empty');
+        } else {
+          el.sumName.textContent = t('尚未填寫', 'Not entered');
+          el.sumName.classList.add('is-empty');
+        }
+
+        if (state.seat) {
+          el.sumSeat.textContent = formatSeatWithTable(state.seat);
+          el.sumSeat.classList.remove('is-empty');
+        } else {
+          el.sumSeat.textContent = t('尚未選擇', 'Not selected');
+          el.sumSeat.classList.add('is-empty');
+        }
+
+        var soup = findById(DATA.soups, state.soupId);
+        if (soup) {
+          el.sumSoupName.textContent = state.lang === 'en' ? (soup.nameEn || soup.name) : soup.name;
+          el.sumSoupName.classList.remove('is-empty');
+          el.sumSoupNameEn.textContent = (state.lang === 'bi' && soup.nameEn) ? soup.nameEn : '';
+          el.sumSoupPrice.textContent = fmtMoney(soup.price);
+        } else {
+          el.sumSoupName.textContent = t('尚未選擇', 'Not selected');
+          el.sumSoupName.classList.add('is-empty');
+          el.sumSoupNameEn.textContent = '';
+          el.sumSoupPrice.textContent = '$0';
+        }
+
+        var main = findById(DATA.mains, state.mainId);
+        if (main) {
+          el.sumMainName.textContent = state.lang === 'en' ? (main.nameEn || main.name) : main.name;
+          el.sumMainName.classList.remove('is-empty');
+          el.sumMainNameEn.textContent = (state.lang === 'bi' && main.nameEn) ? main.nameEn : '';
+          el.sumMainPrice.textContent = fmtMoney(main.price);
+        } else {
+          el.sumMainName.textContent = t('尚未選擇', 'Not selected');
+          el.sumMainName.classList.add('is-empty');
+          el.sumMainNameEn.textContent = '';
+          el.sumMainPrice.textContent = '$0';
+        }
+
+        var addons = getSelectedAddonsList();
+        el.sumAddonsWrap.textContent = '';
+        if (addons.length > 0) {
+          for (var i = 0; i < addons.length; i++) {
+            var ad = addons[i];
+            var row = document.createElement('div');
+            row.className = 'summary-row';
+
+            var left = document.createElement('div');
+            if (i === 0) {
+              var lbl = document.createElement('span');
+              lbl.className = 'lbl';
+              lbl.textContent = t('05 加購商品', '05 Add-ons');
+              left.appendChild(lbl);
+            }
+            var val = document.createElement('span');
+            val.className = 'val';
+            val.textContent = (state.lang === 'en' ? (ad.nameEn || ad.name) : ad.name) + ' × ' + ad.qty;
+            left.appendChild(val);
+
+            if (state.lang === 'bi' && ad.nameEn) {
+              var valEn = document.createElement('span');
+              valEn.className = 'val-en';
+              valEn.textContent = ad.nameEn + ' × ' + ad.qty;
+              left.appendChild(valEn);
+            }
+
+            var amt = document.createElement('span');
+            amt.className = 'amt';
+            amt.textContent = fmtMoney(ad.price * ad.qty);
+
+            row.appendChild(left);
+            row.appendChild(amt);
+            el.sumAddonsWrap.appendChild(row);
+          }
+        } else {
+          var emptyRow = document.createElement('div');
+          emptyRow.className = 'summary-row';
+          var leftEmpty = document.createElement('div');
+          var lblEmpty = document.createElement('span');
+          lblEmpty.className = 'lbl';
+          lblEmpty.textContent = t('05 加購商品', '05 Add-ons');
+          var valEmpty = document.createElement('span');
+          valEmpty.className = 'val is-empty';
+          valEmpty.textContent = t('無', 'None');
+          leftEmpty.appendChild(lblEmpty);
+          leftEmpty.appendChild(valEmpty);
+          var amtEmpty = document.createElement('span');
+          amtEmpty.className = 'amt';
+          amtEmpty.textContent = '$0';
+          emptyRow.appendChild(leftEmpty);
+          emptyRow.appendChild(amtEmpty);
+          el.sumAddonsWrap.appendChild(emptyRow);
+        }
+
+        var totals = STORE.calc({ soup: soup, main: main, addons: addons });
+        el.sumSubtotal.textContent = fmtMoney(totals.subtotal);
+        el.sumServiceFee.textContent = fmtMoney(totals.serviceFee);
+        el.sumTotal.textContent = fmtMoney(totals.total);
+        el.mobileTotal.textContent = fmtMoney(totals.total);
+      }
+
+      /* ====== Validation & Submit ====== */
+      function hideFormAlert() {
+        state.lastErrorKeys = [];
+        state.customAlert = null;
+        el.formAlert.classList.remove('is-visible');
+        el.formAlert.textContent = '';
+      }
+
+      function renderFormAlert() {
+        if (state.customAlert) {
+          el.formAlert.textContent = t(state.customAlert.zh, state.customAlert.en);
+          el.formAlert.classList.add('is-visible');
+          return;
+        }
+        if (!state.lastErrorKeys.length) {
+          el.formAlert.classList.remove('is-visible');
+          el.formAlert.textContent = '';
+          return;
+        }
+        var labelMap = {
+          name: { zh: '01 點餐人姓名', en: '01 Name' },
+          seat: { zh: '02 座位編號', en: '02 Seat No.' },
+          seatTaken: { zh: '02 座位已被預訂', en: '02 Seat Already Taken' },
+          soup: { zh: '03 湯頭', en: '03 Soup Base' },
+          main: { zh: '04 主餐', en: '04 Main Course' }
+        };
+        var zhList = [];
+        var enList = [];
+        for (var i = 0; i < state.lastErrorKeys.length; i++) {
+          var entry = labelMap[state.lastErrorKeys[i]];
+          if (entry) {
+            zhList.push(entry.zh);
+            enList.push(entry.en);
+          }
+        }
+        el.formAlert.textContent = t(
+          '尚有必填項目未完成：' + zhList.join('、') + '。',
+          'Please complete required fields: ' + enList.join(', ') + '.'
+        );
+        el.formAlert.classList.add('is-visible');
+      }
+
+      function handleSubmit() {
+        if (state.isSubmitting) return;
+        state.name = el.customerName.value || '';
+        state.customAlert = null;
+        var errKeys = [];
+        var firstTarget = null;
+
+        // 01 Name
+        var name = state.name.trim();
+        if (!name) {
+          el.stepName.classList.add('has-error');
+          errKeys.push('name');
+          if (!firstTarget) firstTarget = el.stepName;
+        } else {
+          el.stepName.classList.remove('has-error');
+        }
+
+        // 02 Seat (also re-check occupancy from latest cache)
+        var occupied = getOccupiedMap();
+        var validSeat = state.seat && DATA.seats.list.indexOf(state.seat) !== -1;
+        if (!validSeat) {
+          state.lastSeatErrKind = 'empty';
+          state.lastTakenSeat = '';
+          state.lastTakenBy = '';
+          updateSeatErrorText();
+          el.stepSeat.classList.add('has-error');
+          errKeys.push('seat');
+          if (!firstTarget) firstTarget = el.stepSeat;
+        } else if (occupied[state.seat]) {
+          state.lastSeatErrKind = 'taken';
+          state.lastTakenSeat = state.seat;
+          state.lastTakenBy = occupied[state.seat].name || '';
+          updateSeatErrorText();
+          el.stepSeat.classList.add('has-error');
+          errKeys.push('seatTaken');
+          if (!firstTarget) firstTarget = el.stepSeat;
+          state.seat = '';
+          renderSeatMap();
+          updateSummary();
+        } else {
+          state.lastSeatErrKind = 'empty';
+          el.stepSeat.classList.remove('has-error');
+        }
+
+        // 03 Soup
+        var soup = findById(DATA.soups, state.soupId);
+        if (!soup) {
+          el.stepSoup.classList.add('has-error');
+          errKeys.push('soup');
+          if (!firstTarget) firstTarget = el.stepSoup;
+        } else {
+          el.stepSoup.classList.remove('has-error');
+        }
+
+        // 04 Main
+        var main = findById(DATA.mains, state.mainId);
+        if (!main) {
+          el.stepMain.classList.add('has-error');
+          errKeys.push('main');
+          if (!firstTarget) firstTarget = el.stepMain;
+        } else {
+          el.stepMain.classList.remove('has-error');
+        }
+
+        if (errKeys.length > 0) {
+          state.lastErrorKeys = errKeys;
+          renderFormAlert();
+          if (firstTarget) {
+            firstTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          return;
+        }
+
+        // Store canonical Chinese item names in OrderStore for restaurant records & Excel export
+        var addonsForStore = [];
+        var rawAddons = getSelectedAddonsList();
+        for (var a = 0; a < rawAddons.length; a++) {
+          addonsForStore.push({
+            id: rawAddons[a].id,
+            name: rawAddons[a].name,
+            price: rawAddons[a].price,
+            qty: rawAddons[a].qty
+          });
+        }
+
+        var attemptedSeat = state.seat;
+        state.isSubmitting = true;
+        hideFormAlert();
+        updateSubmitButtons();
+
+        STORE.addAsync({
+          name: name,
+          seat: attemptedSeat,
+          soup: { id: soup.id, name: soup.name, price: soup.price },
+          main: { id: main.id, name: main.name, price: main.price },
+          addons: addonsForStore
+        }).then(function (res) {
+          if (res && res.ok && res.order) {
+            state.syncState = STORE.isCloudEnabled() ? 'ok' : 'local';
+            window.location.href = 'confirm.html?id=' + encodeURIComponent(res.order.id);
+            return;
+          }
+
+          state.isSubmitting = false;
+          updateSubmitButtons();
+
+          if (res && res.code === 'SEAT_TAKEN') {
+            var takenSeat = res.seat ? String(res.seat) : attemptedSeat;
+            var takenBy = res.occupiedBy || '';
+            state.seat = '';
+            state.lastSeatErrKind = 'taken';
+            state.lastTakenSeat = takenSeat;
+            state.lastTakenBy = takenBy;
+            state.stolenNotice = { seat: takenSeat, by: takenBy };
+            state.lastErrorKeys = ['seatTaken'];
+            updateSeatErrorText();
+            el.stepSeat.classList.add('has-error');
+            renderSeatMap();
+            updateSummary();
+            updateSyncUi();
+            renderFormAlert();
+            el.stepSeat.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+          }
+
+          var detail = (res && res.message) ? res.message : '';
+          state.customAlert = {
+            zh: '送出失敗' + (detail ? '：' + detail : '，請稍後重試。'),
+            en: 'Submission failed' + (detail ? ': ' + detail : '. Please try again.')
+          };
+          renderFormAlert();
+        }, function () {
+          state.isSubmitting = false;
+          if (STORE.isCloudEnabled()) {
+            state.syncState = 'error';
+          }
+          updateSubmitButtons();
+          updateSyncUi();
+          state.customAlert = {
+            zh: '雲端連線失敗，請檢查網路或稍後重試。',
+            en: 'Cloud connection failed. Please check your network and try again.'
+          };
+          renderFormAlert();
+        });
+      }
+
+      el.submitOrderBtn.addEventListener('click', handleSubmit);
+      el.mobileSubmitBtn.addEventListener('click', handleSubmit);
+      el.form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        handleSubmit();
+      });
+
+      /* ====== Full Menu Modal ====== */
+      function buildMenuModal() {
+        el.menuModalBody.textContent = '';
+
+        function appendTable(secTitle, rows) {
+          var h3 = document.createElement('h3');
+          h3.className = 'menu-ref-sec-title';
+          h3.textContent = secTitle;
+          el.menuModalBody.appendChild(h3);
+
+          var table = document.createElement('table');
+          table.className = 'menu-ref-table';
+          var thead = document.createElement('thead');
+          var hr = document.createElement('tr');
+          [
+            t('餐點名稱', 'Item'),
+            t('內容 / 份量', 'Details / Portion'),
+            t('金額', 'Price')
+          ].forEach(function (labelText) {
+            var th = document.createElement('th');
+            th.textContent = labelText;
+            hr.appendChild(th);
+          });
+          thead.appendChild(hr);
+          table.appendChild(thead);
+
+          var tbody = document.createElement('tbody');
+          for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var tr = document.createElement('tr');
+
+            var td1 = document.createElement('td');
+            td1.appendChild(document.createTextNode(state.lang === 'en' ? (r.nameEn || r.name) : r.name));
+            if (state.lang === 'bi' && r.nameEn) {
+              var sub1 = document.createElement('span');
+              sub1.className = 'menu-ref-sub';
+              sub1.textContent = r.nameEn;
+              td1.appendChild(sub1);
+            }
+
+            var td2 = document.createElement('td');
+            var d = formatItemDesc(r);
+            td2.appendChild(document.createTextNode(d.main || '—'));
+            if (d.sub) {
+              var sub2 = document.createElement('span');
+              sub2.className = 'menu-ref-sub';
+              sub2.textContent = d.sub;
+              td2.appendChild(sub2);
+            }
+
+            var td3 = document.createElement('td');
+            td3.className = 'num';
+            td3.textContent = state.lang === 'en' ? ('NT$' + r.price) : (r.price + ' 元');
+
+            tr.appendChild(td1);
+            tr.appendChild(td2);
+            tr.appendChild(td3);
+            tbody.appendChild(tr);
+          }
+          table.appendChild(tbody);
+          el.menuModalBody.appendChild(table);
+        }
+
+        appendTable(t('湯頭（10選1）', 'Soup Base (Choose 1 of 10)'), DATA.soups);
+        appendTable(t('雙人主餐', 'Two-Person Sets'), DATA.mains.filter(function (m) { return m.category === 'duo'; }));
+        appendTable(t('個人主餐（肉品／海鮮／低消）', 'Individual Mains (Meat / Seafood / Veggie Bar)'), DATA.mains.filter(function (m) { return m.category === 'single'; }));
+        appendTable(t('單點 / 加購商品', 'À la carte / Add-ons'), DATA.addons);
+      }
+
+      el.openMenuModalBtn.addEventListener('click', function () {
+        buildMenuModal();
+        el.menuModal.classList.add('is-open');
+      });
+
+      el.closeMenuModalBtn.addEventListener('click', function () {
+        el.menuModal.classList.remove('is-open');
+      });
+
+      el.menuModal.addEventListener('click', function (e) {
+        if (e.target === el.menuModal) {
+          el.menuModal.classList.remove('is-open');
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && el.menuModal.classList.contains('is-open')) {
+          el.menuModal.classList.remove('is-open');
+        }
+      });
+
+      /* ====== Language Switcher ====== */
+      function renderAll() {
+        updateStaticLabels();
+        renderNotes();
+        renderSeatMap();
+        renderSoups();
+        renderMains();
+        renderAddons();
+        updateSummary();
+        if (el.menuModal.classList.contains('is-open')) {
+          buildMenuModal();
+        }
+      }
+
+      el.langSwitch.addEventListener('click', function (e) {
+        var btn = e.target.closest('.lang-btn');
+        if (!btn) return;
+        var nextLang = btn.dataset.lang;
+        if (nextLang !== 'bi' && nextLang !== 'zh' && nextLang !== 'en') return;
+        if (nextLang === state.lang) return;
+        state.lang = nextLang;
+        saveLang(nextLang);
+        renderAll();
+      });
+
+      /* ====== Cloud Sync & Polling ====== */
+      function syncOrdersFromCloud() {
+        if (!STORE.isCloudEnabled()) {
+          state.syncState = 'local';
+          renderSeatMap();
+          updateSummary();
+          updateSyncUi();
+          return Promise.resolve();
+        }
+        if (state.isSyncing) return Promise.resolve();
+
+        state.isSyncing = true;
+        updateSyncUi();
+
+        return STORE.fetchAll().then(function () {
+          state.isSyncing = false;
+          state.syncState = 'ok';
+
+          var currentSeat = state.seat;
+          var occupied = getOccupiedMap();
+          if (currentSeat && occupied[currentSeat]) {
+            var takerName = occupied[currentSeat].name || '';
+            state.seat = '';
+            state.lastSeatErrKind = 'taken';
+            state.lastTakenSeat = currentSeat;
+            state.lastTakenBy = takerName;
+            state.stolenNotice = { seat: currentSeat, by: takerName };
+            updateSeatErrorText();
+          }
+
+          renderSeatMap();
+          updateSummary();
+          updateSyncUi();
+        }, function () {
+          state.isSyncing = false;
+          state.syncState = 'error';
+          updateSyncUi();
+        });
+      }
+
+      el.syncNowBtn.addEventListener('click', function () {
+        syncOrdersFromCloud();
+      });
+
+      // Keep form fields, language, and seat occupancy in sync when returning via bfcache or other tabs
+      window.addEventListener('pageshow', function () {
+        state.isSubmitting = false;
+        state.lang = readSavedLang();
+        state.name = el.customerName.value || '';
+        state.mainQuery = el.mainSearchInput.value || '';
+        renderAll();
+        syncOrdersFromCloud();
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && !state.isSubmitting) {
+          syncOrdersFromCloud();
+        }
+      });
+
+      window.addEventListener('storage', function (e) {
+        if (!e.key || e.key === STORE.KEY || e.key === LANG_KEY) {
+          state.lang = readSavedLang();
+          renderAll();
+        }
+      });
+
+      // Periodic polling in cloud mode (only while page is visible & not submitting)
+      var pollIntervalMs = (window.ORDER_CONFIG && Number(window.ORDER_CONFIG.pollIntervalMs) >= 200)
+        ? Number(window.ORDER_CONFIG.pollIntervalMs)
+        : 5000;
+      if (STORE.isCloudEnabled()) {
+        window.setInterval(function () {
+          if (document.visibilityState === 'visible' && !state.isSubmitting) {
+            syncOrdersFromCloud();
+          }
+        }, pollIntervalMs);
+      }
+
+      // Init
+      state.name = el.customerName.value || '';
+      state.mainQuery = el.mainSearchInput.value || '';
+      renderAll();
+      syncOrdersFromCloud();
+    })();
+  </script>
+</body>
+</html>

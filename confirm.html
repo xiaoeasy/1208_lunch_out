@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>點餐完成 / Order Confirmed｜員工聚餐 12/08</title>
+<style>
+  :root{
+    --bg:#f3efe8;
+    --paper:#fffdf9;
+    --ink:#2b2622;
+    --muted:#786f66;
+    --line:#e3dcd2;
+    --accent:#c0392b;
+    --accent-dark:#962d22;
+    --ok:#2e8b57;
+    --ok-bg:#e8f5ee;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC","Heiti TC",sans-serif;
+    line-height:1.55;
+    min-height:100vh;
+    padding:20px 16px 48px;
+  }
+  .wrap{max-width:560px;margin:0 auto}
+
+  /* ---- language switcher ---- */
+  .lang-bar{
+    display:flex;justify-content:flex-end;margin-bottom:14px;
+  }
+  .lang-switch{
+    display:inline-flex;background:var(--paper);
+    border:1.5px solid var(--line);border-radius:999px;
+    padding:3px;gap:2px;box-shadow:0 2px 8px rgba(60,40,20,.06);
+  }
+  .lang-btn{
+    border:none;background:transparent;color:var(--muted);
+    font-family:inherit;font-size:13px;font-weight:700;
+    padding:5px 12px;border-radius:999px;cursor:pointer;
+    transition:background .15s,color .15s;line-height:1.2;
+  }
+  .lang-btn:hover{color:var(--ink)}
+  .lang-btn.active{background:var(--accent);color:#fff}
+
+  /* ---- status banner ---- */
+  .status{text-align:center;margin-bottom:18px}
+  .status .check{
+    width:62px;height:62px;border-radius:50%;
+    background:var(--ok);color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:32px;font-weight:700;
+    box-shadow:0 6px 18px rgba(46,139,87,.35);
+    animation:pop .45s ease-out;
+  }
+  .status h1{margin:12px 0 4px;font-size:24px;letter-spacing:1px}
+  .status p{margin:0;color:var(--muted);font-size:14px}
+  .status .sub-en{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+
+  /* ---- ticket ---- */
+  .ticket{
+    position:relative;
+    background:var(--paper);
+    border-radius:14px;
+    box-shadow:0 10px 30px rgba(60,40,20,.12);
+    overflow:hidden;
+  }
+  .ticket-head{
+    background:var(--accent);color:#fff;
+    padding:18px 22px 16px;
+    display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
+  }
+  .ticket-head .event{font-size:13px;opacity:.92;letter-spacing:.4px;line-height:1.35}
+  .ticket-head .event .sub-en{display:block;font-size:11.5px;opacity:.88;color:inherit;margin-top:1px}
+  .ticket-head .title{font-size:19px;font-weight:700;letter-spacing:.5px;margin-top:2px}
+  .ticket-head .no{text-align:right;white-space:nowrap;flex-shrink:0}
+  .ticket-head .no small{display:block;font-size:12px;opacity:.88}
+  .ticket-head .no b{font-size:22px;font-family:Consolas,"Courier New",monospace}
+
+  .perf{
+    position:relative;height:22px;
+    background:
+      radial-gradient(circle at 0 50%, var(--bg) 11px, transparent 12px) left/22px 22px no-repeat,
+      radial-gradient(circle at 100% 50%, var(--bg) 11px, transparent 12px) right/22px 22px no-repeat;
+  }
+  .perf::after{
+    content:"";position:absolute;left:22px;right:22px;top:50%;
+    border-top:2px dashed var(--line);
+  }
+
+  .ticket-body{padding:6px 22px 22px}
+  .sec{padding:14px 0;border-bottom:1px dashed var(--line)}
+  .sec:last-child{border-bottom:none}
+  .sec-label{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    font-size:13px;color:var(--muted);margin-bottom:6px;letter-spacing:.5px;
+  }
+  .sec-label .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:26px;height:20px;padding:0 6px;border-radius:10px;
+    background:var(--ink);color:#fff;font-size:12px;font-weight:700;
+    font-family:Consolas,"Courier New",monospace;flex-shrink:0;
+  }
+  .big{font-size:22px;font-weight:700;word-break:break-word}
+  .seat-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .seat-badge{
+    display:inline-block;padding:3px 14px;border-radius:8px;
+    border:2px solid var(--accent);color:var(--accent);
+    font-size:20px;font-weight:700;font-family:Consolas,"Courier New",monospace;
+  }
+  .table-tag{
+    display:inline-block;padding:4px 11px;border-radius:6px;
+    background:#f1ece4;color:var(--ink);font-size:14px;font-weight:600;
+  }
+
+  table.items{width:100%;border-collapse:collapse;font-size:15px}
+  table.items th,table.items td{padding:7px 0;vertical-align:top}
+  table.items th{
+    font-weight:400;color:var(--muted);font-size:13px;
+    text-align:left;width:6.2em;padding-right:10px;line-height:1.35;
+  }
+  table.items th .th-en{display:block;font-size:11px;color:#999086;margin-top:1px}
+  table.items td.name{word-break:break-word;line-height:1.4}
+  table.items td.name .en-sub{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+  table.items td.qty{text-align:center;color:var(--muted);white-space:nowrap;width:3.4em;padding-left:6px}
+  table.items td.price{text-align:right;white-space:nowrap;font-family:Consolas,"Courier New",monospace;width:5.5em;padding-left:6px}
+  table.items tr.addon-row th{visibility:hidden}
+  table.items tr.addon-row.first th{visibility:visible}
+  .none{color:var(--muted)}
+  .unit{color:var(--muted);font-size:12px;margin-top:2px}
+
+  .money{width:100%;border-collapse:collapse;font-size:15px}
+  .money td{padding:4px 0}
+  .money td:last-child{text-align:right;font-family:Consolas,"Courier New",monospace;white-space:nowrap;padding-left:10px}
+  .total-box{
+    margin-top:10px;padding:14px 16px;border-radius:10px;
+    background:#fdf1ef;border:2px solid var(--accent);
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .total-box .lbl{font-weight:700;font-size:16px}
+  .total-box .lbl small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}
+  .total-box .amt{font-size:30px;font-weight:800;color:var(--accent);font-family:Consolas,"Courier New",monospace;white-space:nowrap}
+  .total-box .amt span{font-size:16px;margin-right:4px}
+
+  .ticket-foot{
+    text-align:center;color:var(--muted);font-size:12px;padding:0 22px 18px;
+  }
+
+  /* ---- buttons ---- */
+  .actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+  .btn{
+    flex:1 1 150px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    padding:10px 14px;border-radius:10px;font-size:15px;font-weight:700;
+    text-decoration:none;cursor:pointer;border:2px solid var(--ink);
+    background:#fff;color:var(--ink);font-family:inherit;transition:.15s;
+    text-align:center;line-height:1.3;
+  }
+  .btn .btn-sub{font-size:12px;font-weight:600;opacity:.82}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.1)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+
+  /* ---- loading & error state ---- */
+  .notice{
+    background:var(--paper);border-radius:14px;padding:36px 24px;text-align:center;
+    box-shadow:0 10px 30px rgba(60,40,20,.12);
+  }
+  .notice .icon{font-size:46px;line-height:1}
+  .notice h1{font-size:21px;margin:12px 0 8px}
+  .notice p{color:var(--muted);margin:0 0 6px;font-size:14px}
+  .spinner{
+    width:46px;height:46px;margin:4px auto 14px;
+    border:4px solid var(--line);border-top-color:var(--accent);
+    border-radius:50%;animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  [hidden]{display:none !important}
+
+  @media (max-width:440px){
+    body{padding:14px 10px 36px}
+    .ticket-head,.ticket-body{padding-left:16px;padding-right:16px}
+    .ticket-head{flex-wrap:wrap}
+    .total-box .amt{font-size:26px}
+    table.items th{width:5.2em;padding-right:6px}
+  }
+
+  @media print{
+    @page{margin:12mm}
+    body{background:#fff;padding:0}
+    .status .check{box-shadow:none;animation:none;border:2px solid var(--ok);
+      -webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .actions,.no-print{display:none !important}
+    .ticket{box-shadow:none;border:1px solid #999;border-radius:6px}
+    .ticket-head{background:#fff !important;color:var(--ink);border-bottom:2px solid var(--ink)}
+    .perf{background:none}
+    .perf::after{left:0;right:0}
+    .total-box{background:#fff}
+    .wrap{max-width:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 語言切換 -->
+  <div class="lang-bar no-print">
+    <div class="lang-switch" role="group" aria-label="語言切換 / Language">
+      <button type="button" class="lang-btn" data-lang="bi" aria-pressed="true">中/EN</button>
+      <button type="button" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+      <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+
+  <!-- 成功 -->
+  <div id="okView" hidden>
+    <div class="status">
+      <div class="check" aria-hidden="true">✓</div>
+      <h1 id="stTitle">點餐完成 / Order Confirmed</h1>
+      <p id="stSub"></p>
+    </div>
+
+    <article class="ticket" aria-label="點餐明細 / Order Receipt">
+      <header class="ticket-head">
+        <div>
+          <div class="event" id="evtTitle">員工聚餐 12/08</div>
+          <div class="title" id="ticketTitle">點餐確認單 / Order Receipt</div>
+        </div>
+        <div class="no">
+          <small id="seqLabel">點餐序號 / Order No.</small>
+          <b id="seqNo">No.—</b>
+        </div>
+      </header>
+
+      <div class="perf" aria-hidden="true"></div>
+
+      <div class="ticket-body">
+        <section class="sec">
+          <div class="sec-label"><span class="num">01</span><span id="lblName">點餐人姓名 / Name</span></div>
+          <div class="big" id="vName"></div>
+        </section>
+
+        <section class="sec">
+          <div class="sec-label"><span class="num">02</span><span id="lblSeat">座位編號 / Seat No.</span></div>
+          <div class="seat-wrap">
+            <span class="seat-badge" id="vSeat"></span>
+            <span class="table-tag" id="vTable" hidden></span>
+          </div>
+        </section>
+
+        <section class="sec">
+          <div class="sec-label"><span class="num">03</span><span id="lblItems">點餐內容 / Order Details</span></div>
+          <table class="items">
+            <tbody id="vItems"></tbody>
+          </table>
+        </section>
+
+        <section class="sec">
+          <div class="sec-label"><span class="num">04</span><span id="lblAmount">點餐金額 / Amount</span></div>
+          <table class="money">
+            <tr><td id="lblSubtotal">餐點小計 / Subtotal</td><td id="vSubtotal"></td></tr>
+            <tr><td id="lblFee">服務費（10%）/ Service Charge (10%)</td><td id="vFee"></td></tr>
+          </table>
+          <div class="total-box">
+            <div class="lbl">
+              <span id="lblTotal">應付總額 / Total Due</span>
+              <small id="lblTotalNote">（含 10% 服務費 / Incl. 10% service charge）</small>
+            </div>
+            <div class="amt"><span>NT$</span><b id="vTotal"></b></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="ticket-foot" id="vTime"></div>
+    </article>
+
+    <nav class="actions">
+      <a class="btn" href="index.html" id="btnBack"></a>
+      <a class="btn" href="records.html" id="btnRecords"></a>
+      <button class="btn primary" type="button" id="btnPrint"></button>
+    </nav>
+  </div>
+
+  <!-- 載入中（雲端查詢） -->
+  <div id="loadingView" hidden>
+    <div class="notice" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1 id="loadTitle">正在載入點餐資料… / Loading Order…</h1>
+      <p id="loadMsg"></p>
+    </div>
+  </div>
+
+  <!-- 找不到訂單 / 錯誤 -->
+  <div id="errView" hidden>
+    <div class="notice">
+      <div class="icon" id="errIcon" aria-hidden="true">🔍</div>
+      <h1 id="errTitle"></h1>
+      <p id="errMsg"></p>
+      <nav class="actions">
+        <button class="btn primary" type="button" id="btnErrRetry" hidden></button>
+        <a class="btn primary" href="index.html" id="btnErrBack"></a>
+        <a class="btn" href="records.html" id="btnErrRecords"></a>
+      </nav>
+    </div>
+  </div>
+
+</div>
+
+<script src="data.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var MENU = window.MENU_DATA || {};
+  var RATE = typeof MENU.serviceRate === 'number' ? MENU.serviceRate : 0.10;
+  var STORE_KEY = 'dinnerOrders_1208';
+  var LANG_KEY = (MENU && MENU.langKey) || 'dinnerLang_1208';
+  var VALID_LANGS = { bi: 1, zh: 1, en: 1 };
+
+  var currentLang = loadLang();
+  var currentOrder = null;
+  var currentErrKey = null;
+  var currentState = 'loading'; // 'loading' | 'ok' | 'error'
+  var currentOrderId = null;
+
+  var I18N = {
+    pageTitleOk: { zh: '點餐完成', en: 'Order Confirmed' },
+    pageTitleErr: { zh: '查無點餐資料', en: 'Order Not Found' },
+    pageTitleLoading: { zh: '載入中', en: 'Loading' },
+    eventDefault: { zh: '員工聚餐 12/08 點餐系統', en: 'Lunch Out 12/08 Ordering System' },
+    loadingTitle: { zh: '正在載入點餐資料…', en: 'Loading Order…' },
+    loadingMsg: {
+      zh: '正在從雲端查詢您的點餐明細，請稍候。',
+      en: 'Fetching your order details from the cloud, please wait.'
+    },
+    statusTitle: { zh: '點餐完成', en: 'Order Confirmed' },
+    statusSub: {
+      zh: '您的餐點已送出，以下為您的點餐明細',
+      en: 'Your order has been submitted. Here is your order summary.'
+    },
+    ticketTitle: { zh: '點餐確認單', en: 'Order Receipt' },
+    seqLabel: { zh: '點餐序號', en: 'Order No.' },
+    secName: { zh: '點餐人姓名', en: 'Name' },
+    secSeat: { zh: '座位編號', en: 'Seat No.' },
+    secItems: { zh: '點餐內容', en: 'Order Details' },
+    secAmount: { zh: '點餐金額', en: 'Amount' },
+    soup: { zh: '湯頭', en: 'Soup Base' },
+    main: { zh: '主餐', en: 'Main Course' },
+    addons: { zh: '加購商品', en: 'Add-ons' },
+    none: { zh: '無', en: 'None' },
+    unit: { zh: '單價', en: 'Unit' },
+    unnamed: { zh: '（未填寫）', en: '(Not provided)' },
+    subtotal: { zh: '餐點小計', en: 'Subtotal' },
+    serviceFee: { zh: '服務費（10%）', en: 'Service Charge (10%)' },
+    totalDue: { zh: '應付總額', en: 'Total Due' },
+    totalNote: { zh: '含 10% 服務費', en: 'Incl. 10% service charge' },
+    orderTime: { zh: '點餐時間', en: 'Order Time' },
+    btnBack: { zh: '← 返回點餐', en: '← Back to Order' },
+    btnRecords: { zh: '查看點餐紀錄', en: 'Order Records' },
+    btnPrint: { zh: '🖨 列印', en: '🖨 Print' },
+    btnRetry: { zh: '🔄 重新載入', en: '🔄 Retry' },
+    errNoIdTitle: { zh: '沒有指定點餐資料', en: 'No Order Specified' },
+    errNoIdMsg: {
+      zh: '請先完成點餐，系統會自動帶您到此確認頁。',
+      en: 'Please submit an order first; you will be redirected here automatically.'
+    },
+    errNotFoundTitle: { zh: '找不到這筆點餐資料', en: 'Order Not Found' },
+    errNotFoundMsg: {
+      zh: '連結可能有誤，或該筆紀錄已被刪除。',
+      en: 'The link may be invalid, or this order record has been deleted.'
+    },
+    errNetTitle: { zh: '無法連線至雲端伺服器', en: 'Unable to Connect to Server' },
+    errNetMsg: {
+      zh: '雲端查詢失敗，請檢查網路連線後重試，或返回點餐頁面。',
+      en: 'Failed to load from the cloud. Please check your connection and retry, or return to the order page.'
+    },
+    errCorruptTitle: { zh: '點餐資料讀取失敗', en: 'Unable to Load Order' },
+    errCorruptMsg: {
+      zh: '資料格式可能已損毀，請返回重新點餐。',
+      en: 'The order data may be corrupted. Please return and place your order again.'
+    }
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function num(v) { v = Number(v); return isFinite(v) ? v : 0; }
+
+  function money(v) {
+    return num(v).toLocaleString('zh-TW', { maximumFractionDigits: 0 });
+  }
+
+  function loadLang() {
+    try {
+      var v = localStorage.getItem(LANG_KEY);
+      if (v && VALID_LANGS[v]) return v;
+    } catch (e) {}
+    return 'bi';
+  }
+
+  function saveLang(lang) {
+    if (!VALID_LANGS[lang]) return;
+    currentLang = lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+  }
+
+  function t(pair, sep) {
+    if (!pair) return '';
+    if (currentLang === 'zh') return pair.zh;
+    if (currentLang === 'en') return pair.en;
+    return pair.zh + (sep != null ? sep : ' / ') + pair.en;
+  }
+
+  function getParam(name) {
+    try {
+      return new URLSearchParams(window.location.search).get(name);
+    } catch (e) {
+      var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.search);
+      return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null;
+    }
+  }
+
+  function findMenuItem(list, item) {
+    if (!Array.isArray(list) || !item) return null;
+    var i;
+    if (item.id) {
+      for (i = 0; i < list.length; i++) {
+        if (list[i] && String(list[i].id) === String(item.id)) return list[i];
+      }
+    }
+    if (item.name) {
+      for (i = 0; i < list.length; i++) {
+        if (list[i] && list[i].name === item.name) return list[i];
+      }
+    }
+    return null;
+  }
+
+  function getItemNames(list, item) {
+    var zh = (item && item.name) ? String(item.name) : '';
+    var found = findMenuItem(list, item);
+    var en = (found && found.nameEn) ? String(found.nameEn) : (item && item.nameEn ? String(item.nameEn) : '');
+    if (!zh && found && found.name) zh = String(found.name);
+    return { zh: zh || '—', en: en };
+  }
+
+  // 優先使用 OrderStore；若不存在則直接讀 localStorage（容錯）
+  function findOrder(id) {
+    if (window.OrderStore && typeof window.OrderStore.get === 'function') {
+      try { var o = window.OrderStore.get(id); if (o) return o; } catch (e) {}
+    }
+    try {
+      var key = (window.OrderStore && window.OrderStore.KEY) || STORE_KEY;
+      var list = JSON.parse(localStorage.getItem(key) || '[]');
+      if (Array.isArray(list)) {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && String(list[i].id) === String(id)) return list[i];
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function computeTotals(o) {
+    if (window.OrderStore && typeof window.OrderStore.calc === 'function') {
+      try {
+        var r = window.OrderStore.calc({ soup: o.soup, main: o.main, addons: o.addons });
+        if (r && isFinite(r.subtotal) && isFinite(r.serviceFee) && isFinite(r.total)) return r;
+      } catch (e) {}
+    }
+    var addons = Array.isArray(o.addons) ? o.addons : [];
+    var sub = num(o.soup && o.soup.price) + num(o.main && o.main.price);
+    addons.forEach(function (a) { sub += num(a.price) * (a.qty == null ? 1 : num(a.qty)); });
+    var fee = Math.round(sub * RATE);
+    return { subtotal: sub, serviceFee: fee, total: sub + fee };
+  }
+
+  function setBtnLabel(el, pair) {
+    el.textContent = '';
+    if (currentLang === 'zh') {
+      el.textContent = pair.zh;
+    } else if (currentLang === 'en') {
+      el.textContent = pair.en;
+    } else {
+      var main = document.createElement('span');
+      main.textContent = pair.zh;
+      var sub = document.createElement('span');
+      sub.className = 'btn-sub';
+      sub.textContent = pair.en.replace(/^←\s*|^🖨\s*|^🔄\s*/, '');
+      el.appendChild(main);
+      el.appendChild(sub);
+    }
+  }
+
+  function setMultilineText(el, pair) {
+    el.textContent = '';
+    if (currentLang === 'zh') {
+      el.textContent = pair.zh;
+    } else if (currentLang === 'en') {
+      el.textContent = pair.en;
+    } else {
+      var zhSpan = document.createElement('span');
+      zhSpan.textContent = pair.zh;
+      var enSpan = document.createElement('span');
+      enSpan.className = 'sub-en';
+      enSpan.textContent = pair.en;
+      el.appendChild(zhSpan);
+      el.appendChild(enSpan);
+    }
+  }
+
+  function td(cls, text) {
+    var el = document.createElement('td');
+    if (cls) el.className = cls;
+    el.textContent = text;
+    return el;
+  }
+
+  function itemRow(labelPair, nameObj, qtyText, priceText, rowCls) {
+    var tr = document.createElement('tr');
+    if (rowCls) tr.className = rowCls;
+
+    var th = document.createElement('th');
+    th.scope = 'row';
+    if (currentLang === 'zh') {
+      th.textContent = labelPair.zh;
+    } else if (currentLang === 'en') {
+      th.textContent = labelPair.en;
+    } else {
+      th.textContent = labelPair.zh;
+      var thEn = document.createElement('span');
+      thEn.className = 'th-en';
+      thEn.textContent = labelPair.en;
+      th.appendChild(thEn);
+    }
+    tr.appendChild(th);
+
+    var nameTd = document.createElement('td');
+    nameTd.className = 'name';
+    if (typeof nameObj === 'string') {
+      nameTd.textContent = nameObj;
+    } else if (currentLang === 'zh') {
+      nameTd.textContent = nameObj.zh;
+    } else if (currentLang === 'en') {
+      nameTd.textContent = nameObj.en || nameObj.zh;
+    } else {
+      nameTd.textContent = nameObj.zh;
+      if (nameObj.en && nameObj.en !== nameObj.zh) {
+        var sub = document.createElement('span');
+        sub.className = 'en-sub';
+        sub.textContent = nameObj.en;
+        nameTd.appendChild(sub);
+      }
+    }
+    tr.appendChild(nameTd);
+    tr.appendChild(td('qty', qtyText));
+    tr.appendChild(td('price', priceText));
+    return tr;
+  }
+
+  function syncLangButtons() {
+    document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-Hant-TW';
+    var btns = document.querySelectorAll('.lang-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var active = btns[i].getAttribute('data-lang') === currentLang;
+      btns[i].classList.toggle('active', active);
+      btns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  function isCloudEnabled() {
+    if (window.OrderStore && typeof window.OrderStore.isCloudEnabled === 'function') {
+      try { return Boolean(window.OrderStore.isCloudEnabled()); } catch (e) {}
+    }
+    var cfg = window.ORDER_CONFIG;
+    return Boolean(cfg && typeof cfg.apiUrl === 'string' && /^https?:\/\//i.test(cfg.apiUrl.trim()));
+  }
+
+  function renderLoading() {
+    $('loadTitle').textContent = t(I18N.loadingTitle);
+    setMultilineText($('loadMsg'), I18N.loadingMsg);
+    $('okView').hidden = true;
+    $('errView').hidden = true;
+    $('loadingView').hidden = false;
+    var evtShort = currentLang === 'en' ? 'Lunch Out 12/08' : '員工聚餐 12/08';
+    document.title = t(I18N.pageTitleLoading) + '｜' + evtShort;
+  }
+
+  function renderError(errKey) {
+    currentErrKey = errKey;
+    var isNet = errKey === 'netErr';
+    var titlePair = errKey === 'noId' ? I18N.errNoIdTitle :
+                    errKey === 'corrupt' ? I18N.errCorruptTitle :
+                    isNet ? I18N.errNetTitle : I18N.errNotFoundTitle;
+    var msgPair = errKey === 'noId' ? I18N.errNoIdMsg :
+                  errKey === 'corrupt' ? I18N.errCorruptMsg :
+                  isNet ? I18N.errNetMsg : I18N.errNotFoundMsg;
+
+    $('errIcon').textContent = isNet ? '☁️' : '🔍';
+    $('errTitle').textContent = t(titlePair);
+    setMultilineText($('errMsg'), msgPair);
+
+    var showRetry = Boolean(currentOrderId) && (isNet || (errKey === 'notFound' && isCloudEnabled()));
+    $('btnErrRetry').hidden = !showRetry;
+    if (showRetry) {
+      setBtnLabel($('btnErrRetry'), I18N.btnRetry);
+      $('btnErrBack').classList.remove('primary');
+    } else {
+      $('btnErrBack').classList.add('primary');
+    }
+    setBtnLabel($('btnErrBack'), I18N.btnBack);
+    setBtnLabel($('btnErrRecords'), I18N.btnRecords);
+
+    $('loadingView').hidden = true;
+    $('okView').hidden = true;
+    $('errView').hidden = false;
+    var evtShort = currentLang === 'en' ? 'Lunch Out 12/08' : '員工聚餐 12/08';
+    document.title = t(I18N.pageTitleErr) + '｜' + evtShort;
+  }
+
+  function renderOrder(o) {
+    var evtPair = {
+      zh: MENU.title || I18N.eventDefault.zh,
+      en: MENU.titleEn || I18N.eventDefault.en
+    };
+    $('stTitle').textContent = t(I18N.statusTitle);
+    setMultilineText($('stSub'), I18N.statusSub);
+    setMultilineText($('evtTitle'), evtPair);
+    $('ticketTitle').textContent = t(I18N.ticketTitle);
+    $('seqLabel').textContent = t(I18N.seqLabel);
+    $('lblName').textContent = t(I18N.secName);
+    $('lblSeat').textContent = t(I18N.secSeat);
+    $('lblItems').textContent = t(I18N.secItems);
+    $('lblAmount').textContent = t(I18N.secAmount);
+    $('lblSubtotal').textContent = t(I18N.subtotal);
+    $('lblFee').textContent = t(I18N.serviceFee);
+    $('lblTotal').textContent = t(I18N.totalDue);
+    $('lblTotalNote').textContent = currentLang === 'en'
+      ? '(' + I18N.totalNote.en + ')'
+      : currentLang === 'zh'
+        ? '（' + I18N.totalNote.zh + '）'
+        : '（' + I18N.totalNote.zh + ' / ' + I18N.totalNote.en + '）';
+
+    setBtnLabel($('btnBack'), I18N.btnBack);
+    setBtnLabel($('btnRecords'), I18N.btnRecords);
+    setBtnLabel($('btnPrint'), I18N.btnPrint);
+
+    $('seqNo').textContent = o.seq != null ? 'No.' + String(o.seq).padStart(3, '0') : 'No.—';
+    $('vName').textContent = o.name || t(I18N.unnamed);
+
+    var seatStr = o.seat != null && String(o.seat).trim() !== '' ? String(o.seat).trim() : '';
+    if (!seatStr) {
+      $('vSeat').textContent = '—';
+    } else if (currentLang === 'zh') {
+      $('vSeat').textContent = seatStr + ' 號';
+    } else if (currentLang === 'en') {
+      $('vSeat').textContent = 'Seat ' + seatStr;
+    } else {
+      $('vSeat').textContent = seatStr + ' 號 / Seat ' + seatStr;
+    }
+
+    var tblZh = (seatStr && typeof MENU.tableOfSeat === 'function') ? MENU.tableOfSeat(seatStr) : '';
+    var tblEn = (seatStr && typeof MENU.tableOfSeatEn === 'function')
+      ? MENU.tableOfSeatEn(seatStr)
+      : (tblZh ? 'Table ' + tblZh.replace(/桌$/, '') : '');
+    if (tblZh || tblEn) {
+      $('vTable').textContent = currentLang === 'zh' ? tblZh :
+                                currentLang === 'en' ? (tblEn || tblZh) :
+                                (tblZh && tblEn ? tblZh + ' / ' + tblEn : (tblZh || tblEn));
+      $('vTable').hidden = false;
+    } else {
+      $('vTable').hidden = true;
+    }
+
+    var body = $('vItems');
+    body.textContent = '';
+
+    var soupNames = getItemNames(MENU.soups, o.soup);
+    body.appendChild(itemRow(I18N.soup, soupNames, '', o.soup ? '$' + money(o.soup.price) : ''));
+
+    var mainNames = getItemNames(MENU.mains, o.main);
+    body.appendChild(itemRow(I18N.main, mainNames, '', o.main ? '$' + money(o.main.price) : ''));
+
+    var addons = (Array.isArray(o.addons) ? o.addons : []).filter(function (a) {
+      return a && (a.qty == null || num(a.qty) > 0);
+    });
+    if (!addons.length) {
+      var noneTr = itemRow(I18N.addons, t(I18N.none), '', '', 'addon-row first');
+      noneTr.children[1].className = 'name none';
+      body.appendChild(noneTr);
+    } else {
+      addons.forEach(function (a, i) {
+        var qty = a.qty == null ? 1 : num(a.qty);
+        var aNames = getItemNames(MENU.addons, a);
+        var tr = itemRow(
+          I18N.addons,
+          aNames,
+          '×' + qty,
+          '$' + money(num(a.price) * qty),
+          'addon-row' + (i === 0 ? ' first' : '')
+        );
+        if (qty > 1) {
+          var u = document.createElement('div');
+          u.className = 'unit';
+          u.textContent = t(I18N.unit) + ' $' + money(a.price);
+          tr.children[1].appendChild(u);
+        }
+        body.appendChild(tr);
+      });
+    }
+
+    // 以儲存值為準；缺漏時才重新計算
+    var c = computeTotals(o);
+    var sub = o.subtotal != null ? num(o.subtotal) : c.subtotal;
+    var fee = o.serviceFee != null ? num(o.serviceFee) : Math.round(sub * RATE);
+    var total = o.total != null ? num(o.total) : sub + fee;
+
+    $('vSubtotal').textContent = 'NT$ ' + money(sub);
+    $('vFee').textContent = 'NT$ ' + money(fee);
+    $('vTotal').textContent = money(total);
+
+    if (o.createdAt) {
+      var d = new Date(o.createdAt);
+      if (!isNaN(d.getTime())) {
+        var p = function (n) { return String(n).padStart(2, '0'); };
+        var ts = d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) +
+                 ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+        $('vTime').textContent = t(I18N.orderTime) + (currentLang === 'zh' ? '：' : ': ') + ts;
+      } else {
+        $('vTime').textContent = '';
+      }
+    } else {
+      $('vTime').textContent = '';
+    }
+
+    var evtShort = currentLang === 'en' ? 'Lunch Out 12/08' : '員工聚餐 12/08';
+    document.title = t(I18N.pageTitleOk) + (o.name ? '｜' + o.name : '') + '｜' + evtShort;
+    $('loadingView').hidden = true;
+    $('errView').hidden = true;
+    $('okView').hidden = false;
+  }
+
+  function renderAll() {
+    syncLangButtons();
+    if (currentState === 'loading') {
+      renderLoading();
+    } else if (currentState === 'ok' && currentOrder) {
+      try {
+        renderOrder(currentOrder);
+      } catch (e) {
+        currentOrder = null;
+        currentState = 'error';
+        renderError('corrupt');
+      }
+    } else {
+      renderError(currentErrKey || 'notFound');
+    }
+  }
+
+  function loadOrder(id, forceCloud) {
+    currentOrderId = id;
+    if (!id) {
+      currentOrder = null;
+      currentState = 'error';
+      currentErrKey = 'noId';
+      renderAll();
+      return;
+    }
+
+    if (!forceCloud) {
+      var local = findOrder(id);
+      if (local) {
+        currentOrder = local;
+        currentState = 'ok';
+        renderAll();
+        return;
+      }
+    }
+
+    if (isCloudEnabled() && window.OrderStore && typeof window.OrderStore.fetchById === 'function') {
+      currentOrder = null;
+      currentState = 'loading';
+      renderAll();
+      window.OrderStore.fetchById(id).then(function (remote) {
+        if (remote) {
+          currentOrder = remote;
+          currentState = 'ok';
+        } else {
+          currentOrder = null;
+          currentState = 'error';
+          currentErrKey = 'notFound';
+        }
+        renderAll();
+      }).catch(function () {
+        var fallback = findOrder(id);
+        if (fallback) {
+          currentOrder = fallback;
+          currentState = 'ok';
+        } else {
+          currentOrder = null;
+          currentState = 'error';
+          currentErrKey = 'netErr';
+        }
+        renderAll();
+      });
+      return;
+    }
+
+    currentOrder = null;
+    currentState = 'error';
+    currentErrKey = 'notFound';
+    renderAll();
+  }
+
+  // 事件綁定
+  $('btnPrint').addEventListener('click', function () { window.print(); });
+  $('btnErrRetry').addEventListener('click', function () {
+    loadOrder(currentOrderId, true);
+  });
+
+  var langBtns = document.querySelectorAll('.lang-btn');
+  for (var i = 0; i < langBtns.length; i++) {
+    langBtns[i].addEventListener('click', function () {
+      var next = this.getAttribute('data-lang');
+      if (next && VALID_LANGS[next]) {
+        saveLang(next);
+        renderAll();
+      }
+    });
+  }
+
+  window.addEventListener('storage', function (e) {
+    if (e && e.key === LANG_KEY) {
+      currentLang = loadLang();
+      renderAll();
+    }
+  });
+
+  window.addEventListener('pageshow', function () {
+    var latest = loadLang();
+    if (latest !== currentLang) {
+      currentLang = latest;
+      renderAll();
+    }
+  });
+
+  // 初始化
+  loadOrder(getParam('id'), false);
+})();
+</script>
+</body>
+</html>

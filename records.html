@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1208點餐紀錄表｜員工聚餐</title>
+<style>
+  :root {
+    --primary: #2f5597;
+    --primary-dark: #1f3c6e;
+    --head-bg: #d9e2f3;
+    --total-bg: #fff2cc;
+    --border: #8a8a8a;
+    --danger: #c0392b;
+    --muted: #666;
+    --bg: #f4f6fa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    color: #222;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+
+  /* 工具列 */
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    justify-content: space-between; margin-bottom: 14px;
+  }
+  .toolbar .left, .toolbar .right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid transparent; border-radius: 8px;
+    padding: 8px 14px; font-size: 15px; cursor: pointer;
+    text-decoration: none; font-family: inherit; line-height: 1.3;
+    transition: background .15s, box-shadow .15s, transform .05s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-excel { background: #1d6f42; color: #fff; }
+  .btn-excel:hover { background: #155232; }
+  .btn-light { background: #fff; color: #333; border-color: #c9ced8; }
+  .btn-light:hover { background: #eef1f6; }
+  .btn-danger { background: #fff; color: var(--danger); border-color: #e3b1ab; }
+  .btn-danger:hover { background: #fdecea; }
+  .btn-danger-solid { background: var(--danger); color: #fff; }
+  .btn-danger-solid:hover { background: #a52f23; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-sm { padding: 4px 10px; font-size: 13px; border-radius: 6px; }
+
+  /* 顯示模式切換 */
+  .view-bar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    justify-content: space-between; margin-bottom: 14px;
+  }
+  .seg {
+    display: inline-flex; background: #e6ebf4; border-radius: 8px; padding: 3px; gap: 3px;
+  }
+  .seg button {
+    border: 0; background: transparent; color: #3a4a66; font-family: inherit;
+    font-size: 14px; padding: 6px 14px; border-radius: 6px; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .seg button.active {
+    background: #fff; color: var(--primary-dark); font-weight: bold;
+    box-shadow: 0 1px 3px rgba(0,0,0,.12);
+  }
+  .view-hint { font-size: 13px; color: var(--muted); }
+
+  /* 紙張 */
+  .sheet {
+    background: #fff; border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.08);
+    padding: 28px 28px 32px;
+  }
+  .sheet-head { text-align: center; margin-bottom: 16px; }
+  .sheet-head h1 { margin: 0; font-size: 28px; letter-spacing: 2px; color: var(--primary-dark); }
+  .sheet-head .sub { margin-top: 4px; color: var(--muted); font-size: 14px; }
+  .sheet-head .pdf-notice {
+    margin: 10px auto 0; max-width: 760px; padding: 8px 14px;
+    background: #f5f8fd; border: 1px solid #d5e0f2; border-radius: 8px;
+    color: #2c436b; font-size: 14px; font-weight: 500;
+  }
+
+  .summary {
+    display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 0 0 18px;
+  }
+  .summary .card {
+    min-width: 170px; padding: 10px 20px; border-radius: 10px;
+    background: #f1f4fa; text-align: center;
+  }
+  .summary .card .k { font-size: 13px; color: var(--muted); }
+  .summary .card .v { font-size: 22px; font-weight: bold; color: var(--primary-dark); }
+
+  /* 紀錄表 */
+  .table-wrap { overflow-x: auto; }
+  table.records {
+    width: 100%; border-collapse: collapse; font-size: 15px; min-width: 740px;
+  }
+  table.records th, table.records td {
+    border: 1px solid var(--border); padding: 8px 10px; vertical-align: middle;
+  }
+  table.records thead th {
+    background: var(--head-bg); font-weight: bold; text-align: center; white-space: nowrap;
+  }
+  table.records thead th .no {
+    display: inline-block; min-width: 26px; margin-right: 4px;
+    padding: 0 5px; border-radius: 4px; background: var(--primary); color: #fff;
+    font-size: 12px; line-height: 18px; vertical-align: 1px;
+  }
+  table.records thead th small { display: block; font-weight: normal; font-size: 12px; color: #444; }
+  table.records tbody tr:nth-child(even) td { background: #fafbfd; }
+  table.records tbody tr:hover td { background: #eef3fb; }
+  table.records tbody tr.row-empty td { color: #b5bac4; background: #fcfcfd; }
+  table.records tbody tr.row-empty:hover td { background: #f6f8fb; }
+  table.records tbody tr.row-empty td.c-seq { color: #6f7887; }
+  td.c-seq { text-align: center; width: 76px; font-weight: bold; font-variant-numeric: tabular-nums; }
+  td.c-seq .tbl-tag {
+    display: block; font-weight: normal; font-size: 11px; color: var(--muted); line-height: 1.25;
+  }
+  td.c-name { white-space: nowrap; font-weight: bold; }
+  td.c-addons { color: #333; }
+  td.c-addons.none { color: #aaa; text-align: center; }
+  td.c-total { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: bold; }
+  td.c-total .detail { display: block; font-weight: normal; font-size: 12px; color: var(--muted); }
+  td.c-act, th.c-act { text-align: center; width: 74px; white-space: nowrap; }
+  tfoot td {
+    background: var(--total-bg); font-weight: bold; font-size: 16px;
+  }
+  tfoot td.label { text-align: right; }
+  tfoot td.c-total { font-size: 18px; color: #8a2b00; }
+  tfoot td.c-total .detail { color: #7a5c1c; }
+  .empty {
+    text-align: center; color: var(--muted); padding: 36px 10px !important; font-size: 15px;
+  }
+  .empty a { color: var(--primary); }
+
+  /* 統計 */
+  .stats { margin-top: 26px; }
+  .stats h2 { font-size: 18px; margin: 0 0 10px; color: var(--primary-dark); border-left: 4px solid var(--primary); padding-left: 8px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .stats-box { border: 1px solid #dde2ea; border-radius: 10px; padding: 10px 14px; }
+  .stats-box h3 { margin: 0 0 6px; font-size: 15px; color: #333; }
+  .stats-box ul { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  .stats-box li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed #e3e6ec; padding: 3px 0; }
+  .stats-box li:last-child { border-bottom: 0; }
+  .stats-box li b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stats-box .none { color: #aaa; }
+
+  .foot-note { margin-top: 14px; font-size: 13px; color: var(--muted); text-align: right; }
+  .alert {
+    padding: 12px 16px; border-radius: 8px; background: #fdecea; color: #8a1f11;
+    border: 1px solid #f5c6c0; margin-bottom: 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+
+  /* 雲端同步狀態列 */
+  .sync-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px 14px; margin-bottom: 14px; padding: 8px 14px;
+    background: #fff; border: 1px solid #dce3ee; border-radius: 10px;
+    font-size: 13px; color: #445;
+  }
+  .sync-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px; font-weight: bold; font-size: 13px;
+  }
+  .sync-badge.is-cloud { background: #e6f4ea; color: #137333; }
+  .sync-badge.is-syncing { background: #e8f0fe; color: #1967d2; }
+  .sync-badge.is-error { background: #fce8e6; color: #c5221f; }
+  .sync-badge.is-local { background: #fef7e0; color: #8a5a00; }
+  .sync-meta { color: var(--muted); font-size: 13px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    background: rgba(30,30,30,.9); color: #fff; padding: 10px 18px; border-radius: 8px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 密碼驗證彈窗 */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .52);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 1000;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 420px; background: #fff; border-radius: 12px;
+    box-shadow: 0 12px 36px rgba(0,0,0,.22); padding: 22px 24px 20px;
+  }
+  .modal-title {
+    margin: 0 0 8px; font-size: 19px; color: var(--danger);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .modal-desc {
+    margin: 0 0 16px; font-size: 15px; color: #333; line-height: 1.6;
+    word-break: break-word;
+  }
+  .modal-label {
+    display: block; font-size: 14px; font-weight: bold; color: #333; margin-bottom: 6px;
+  }
+  .modal-input {
+    width: 100%; padding: 10px 12px; font-size: 16px; font-family: inherit;
+    border: 1.5px solid #c5cdd9; border-radius: 8px; outline: none;
+    letter-spacing: 2px; transition: border-color .15s, box-shadow .15s;
+  }
+  .modal-input:focus {
+    border-color: var(--primary); box-shadow: 0 0 0 3px rgba(47,85,151,.15);
+  }
+  .modal-input.is-error {
+    border-color: var(--danger); box-shadow: 0 0 0 3px rgba(192,57,43,.14);
+  }
+  .modal-error {
+    min-height: 20px; margin: 6px 0 0; font-size: 13px; color: var(--danger); font-weight: 500;
+  }
+  .modal-actions {
+    display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;
+  }
+
+  @media (max-width: 640px) {
+    .sheet { padding: 18px 12px 22px; }
+    .sheet-head h1 { font-size: 22px; }
+  }
+
+  /* 列印 */
+  @media print {
+    @page { size: A4 portrait; margin: 10mm; }
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0; }
+    .no-print, .toolbar, .sync-bar, .view-bar, .c-act, .toast, .modal-backdrop { display: none !important; }
+    .sheet { box-shadow: none; border-radius: 0; padding: 0; }
+    .sheet-head .pdf-notice { background: #fff; border-color: #666; color: #000; }
+    .summary .card { background: #fff; border: 1px solid #999; }
+    table.records { min-width: 0; font-size: 10.5pt; }
+    table.records th, table.records td { border-color: #000; padding: 5px 7px; }
+    table.records thead { display: table-header-group; }
+    table.records tfoot { display: table-row-group; }
+    table.records tr { page-break-inside: avoid; }
+    table.records tbody tr:nth-child(even) td,
+    table.records tbody tr:hover td,
+    table.records tbody tr.row-empty td { background: #fff; }
+    table.records thead th, tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .stats { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="toolbar no-print">
+    <div class="left">
+      <a class="btn btn-light" href="index.html">← 返回點餐頁</a>
+      <button type="button" class="btn btn-light" id="btnRefresh">⟳ 重新整理</button>
+    </div>
+    <div class="right">
+      <button type="button" class="btn btn-excel" id="btnExport">⬇ 匯出 Excel</button>
+      <button type="button" class="btn btn-primary" id="btnPrint">🖨 列印</button>
+      <button type="button" class="btn btn-danger" id="btnClear">🗑 清除全部</button>
+    </div>
+  </div>
+
+  <div class="sync-bar no-print" id="syncBar" aria-live="polite">
+    <span class="sync-badge is-local" id="syncBadge">💻 單機模式</span>
+    <span class="sync-meta" id="syncMeta">僅顯示此電腦紀錄；於 config.js 填入雲端網址即可多裝置即時同步</span>
+  </div>
+
+  <div id="alertBox"></div>
+
+  <div class="sheet">
+    <div class="sheet-head">
+      <h1 id="sheetTitle">1208點餐紀錄表</h1>
+      <div class="sub" id="sheetSub">員工聚餐 12/08</div>
+      <div class="pdf-notice" id="pdfNotice">請依照座位圖上的座位號碼填入您要的餐點，我們會依序號安排貴賓位置及餐點位置</div>
+    </div>
+
+    <div class="summary">
+      <div class="card"><div class="k">已點餐人數</div><div class="v" id="sumCount">0 / 34 席</div></div>
+      <div class="card"><div class="k">合計總金額（含10%服務費）</div><div class="v" id="sumTotal">$0</div></div>
+    </div>
+
+    <div class="view-bar no-print">
+      <div class="seg" role="tablist" aria-label="顯示模式">
+        <button type="button" id="modeFilled" class="active" role="tab" aria-selected="true">僅顯示已點餐</button>
+        <button type="button" id="modeAll" role="tab" aria-selected="false">顯示全部 1~34 席</button>
+      </div>
+      <span class="view-hint" id="viewHint">序號對應座位編號（依 1 → 34 排序）；匯出 Excel 將採用目前顯示模式</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="records" id="recordsTable">
+        <thead>
+          <tr>
+            <th><span class="no">01</span>序號</th>
+            <th><span class="no">02</span>姓名</th>
+            <th><span class="no">03</span>湯頭</th>
+            <th><span class="no">04</span>主餐</th>
+            <th><span class="no">05</span>加購商品</th>
+            <th><span class="no">06</span>點餐總金額<small>（含10%服務費）</small></th>
+            <th class="c-act">操作</th>
+          </tr>
+        </thead>
+        <tbody id="recordsBody"></tbody>
+        <tfoot id="recordsFoot"></tfoot>
+      </table>
+    </div>
+
+    <div class="stats" id="statsSection">
+      <h2>品項統計</h2>
+      <div class="stats-grid" id="statsGrid"></div>
+    </div>
+
+    <div class="foot-note" id="footNote"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop no-print" id="pwdModal" role="dialog" aria-modal="true" aria-labelledby="pwdModalTitle" aria-describedby="pwdModalDesc" aria-hidden="true">
+  <div class="modal">
+    <h2 class="modal-title" id="pwdModalTitle">🔒 密碼驗證</h2>
+    <p class="modal-desc" id="pwdModalDesc"></p>
+    <form id="pwdForm" novalidate>
+      <label class="modal-label" for="pwdInput">請輸入刪除密碼</label>
+      <input type="password" id="pwdInput" class="modal-input" inputmode="numeric" autocomplete="off" placeholder="請輸入管理密碼">
+      <div class="modal-error" id="pwdError" role="alert" aria-live="polite"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-light" id="pwdCancel">取消</button>
+        <button type="submit" class="btn btn-danger-solid" id="pwdConfirm">確認刪除</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="xlsx-export.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var FILE_NAME = '1208點餐紀錄表.xlsx';
+  var DELETE_PASSWORD = '1208';
+  var HEADERS = ['01 序號', '02 姓名', '03 湯頭', '04 主餐', '05 加購商品', '06 點餐總金額（含10%服務費）'];
+  var DEFAULT_NOTICE = '請依照座位圖上的座位號碼填入您要的餐點，我們會依序號安排貴賓位置及餐點位置';
+  var SERVICE_RATE = (window.MENU_DATA && typeof window.MENU_DATA.serviceRate === 'number')
+    ? window.MENU_DATA.serviceRate : 0.10;
+
+  var viewMode = 'filled'; // 'filled' | 'all'
+  var syncState = { syncing: false, lastSyncAt: null, error: '' };
+  var activeSyncPromise = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- 工具 ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function num(n) { n = Number(n); return isFinite(n) ? n : 0; }
+  function money(n) { return '$' + Math.round(num(n)).toLocaleString('en-US'); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtTime(d) {
+    return d.getFullYear() + '/' + pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) +
+      ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function fmtTimeSec(d) {
+    return fmtTime(d) + ':' + pad2(d.getSeconds());
+  }
+  function isCloud() {
+    return Boolean(window.OrderStore && typeof window.OrderStore.isCloudEnabled === 'function' && window.OrderStore.isCloudEnabled());
+  }
+  function itemName(x) { return x && x.name ? String(x.name) : ''; }
+
+  function seatIds() {
+    var M = window.MENU_DATA || {};
+    if (M.seats && Array.isArray(M.seats.list) && M.seats.list.length) {
+      return M.seats.list.map(String).sort(function (a, b) { return num(a) - num(b); });
+    }
+    var count = (M.recordSheet && num(M.recordSheet.rows)) || 34;
+    var out = [];
+    for (var i = 1; i <= count; i++) out.push(String(i));
+    return out;
+  }
+
+  function tableOf(seatId) {
+    if (!seatId) return '';
+    if (window.MENU_DATA && typeof window.MENU_DATA.tableOfSeat === 'function') {
+      return window.MENU_DATA.tableOfSeat(seatId) || '';
+    }
+    return '';
+  }
+
+  function addonList(o) {
+    return (Array.isArray(o.addons) ? o.addons : []).filter(function (a) {
+      return a && num(a.qty) > 0;
+    });
+  }
+  function addonText(o) {
+    var list = addonList(o);
+    if (!list.length) return '—';
+    return list.map(function (a) { return itemName(a) + 'x' + num(a.qty); }).join('、');
+  }
+
+  // 金額：優先使用已存數值；缺漏時透過 OrderStore.calc 或規則計算
+  function amounts(o) {
+    if (o.subtotal != null && o.serviceFee != null && o.total != null) {
+      return { subtotal: num(o.subtotal), serviceFee: num(o.serviceFee), total: num(o.total) };
+    }
+    if (window.OrderStore && typeof window.OrderStore.calc === 'function') {
+      var c = window.OrderStore.calc({ soup: o.soup, main: o.main, addons: o.addons });
+      return {
+        subtotal: o.subtotal != null ? num(o.subtotal) : c.subtotal,
+        serviceFee: o.serviceFee != null ? num(o.serviceFee) : c.serviceFee,
+        total: o.total != null ? num(o.total) : c.total
+      };
+    }
+    var subtotal = o.subtotal != null ? num(o.subtotal)
+      : num(o.soup && o.soup.price) + num(o.main && o.main.price) +
+        addonList(o).reduce(function (s, a) { return s + num(a.price) * num(a.qty); }, 0);
+    var fee = o.serviceFee != null ? num(o.serviceFee) : Math.round(subtotal * SERVICE_RATE);
+    var total = o.total != null ? num(o.total) : subtotal + fee;
+    return { subtotal: subtotal, serviceFee: fee, total: total };
+  }
+
+  // 依座位編號（數字 1→34）排序；若無座位編號則排在後方依 seq 排序
+  function seatSortKey(o) {
+    var s = String(o && o.seat != null ? o.seat : '').trim();
+    if (/^\d+$/.test(s)) return Number(s);
+    return 1e9 + num(o && o.seq);
+  }
+
+  function displaySeq(o, fallbackIndex) {
+    var s = String(o && o.seat != null ? o.seat : '').trim();
+    if (s) return s;
+    return o && o.seq != null ? String(o.seq) : String(fallbackIndex + 1);
+  }
+
+  function getOrders() {
+    if (!window.OrderStore || typeof window.OrderStore.getAll !== 'function') return null;
+    var list;
+    try { list = window.OrderStore.getAll() || []; } catch (e) { list = []; }
+    return list.slice().sort(function (a, b) {
+      var d = seatSortKey(a) - seatSortKey(b);
+      if (d !== 0) return d;
+      var s = num(a.seq) - num(b.seq);
+      return s !== 0 ? s : String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+  }
+
+  // 組成顯示列：filled 模式僅已點餐；all 模式顯示 1~34 全席（若有重複或無座訂單亦保留不遺漏）
+  function buildDisplayRows(orders) {
+    if (viewMode === 'filled') {
+      return orders.map(function (o, i) {
+        var seqStr = displaySeq(o, i);
+        return { seqLabel: seqStr, table: tableOf(o.seat), order: o };
+      });
+    }
+    var seats = seatIds();
+    var bySeat = {};
+    var extras = [];
+    var seatSet = {};
+    seats.forEach(function (id) { seatSet[id] = true; });
+
+    orders.forEach(function (o) {
+      var sid = String(o.seat != null ? o.seat : '').trim();
+      if (sid && seatSet[sid]) {
+        if (!bySeat[sid]) bySeat[sid] = [];
+        bySeat[sid].push(o);
+      } else {
+        extras.push(o);
+      }
+    });
+
+    var rows = [];
+    seats.forEach(function (sid) {
+      var list = bySeat[sid];
+      var tbl = tableOf(sid);
+      if (list && list.length) {
+        list.forEach(function (o) {
+          rows.push({ seqLabel: sid, table: tbl, order: o });
+        });
+      } else {
+        rows.push({ seqLabel: sid, table: tbl, order: null });
+      }
+    });
+    extras.forEach(function (o, idx) {
+      rows.push({ seqLabel: displaySeq(o, seats.length + idx), table: tableOf(o.seat), order: o });
+    });
+    return rows;
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  /* ---------- 統計 ---------- */
+  function buildStats(orders) {
+    function counter() { return { order: [], map: {} }; }
+    function add(c, name, qty) {
+      if (!name) return;
+      if (!c.map.hasOwnProperty(name)) { c.map[name] = 0; c.order.push(name); }
+      c.map[name] += qty;
+    }
+    var soups = counter(), mains = counter(), addons = counter();
+    var M = window.MENU_DATA || {};
+    (M.soups || []).forEach(function (x) { if (x && x.name) { soups.map[x.name] = 0; soups.order.push(x.name); } });
+    (M.mains || []).forEach(function (x) { if (x && x.name) { mains.map[x.name] = 0; mains.order.push(x.name); } });
+    (M.addons || []).forEach(function (x) { if (x && x.name) { addons.map[x.name] = 0; addons.order.push(x.name); } });
+    orders.forEach(function (o) {
+      add(soups, itemName(o.soup), 1);
+      add(mains, itemName(o.main), 1);
+      addonList(o).forEach(function (a) { add(addons, itemName(a), num(a.qty)); });
+    });
+    function list(c) {
+      return c.order.filter(function (n) { return c.map[n] > 0; })
+        .map(function (n) { return { name: n, qty: c.map[n] }; });
+    }
+    return [
+      { title: '湯頭', items: list(soups) },
+      { title: '主餐', items: list(mains) },
+      { title: '加購商品', items: list(addons) }
+    ];
+  }
+
+  /* ---------- 雲端同步狀態 ---------- */
+  function updateSyncBar() {
+    var badge = $('syncBadge');
+    var meta = $('syncMeta');
+    var refreshBtn = $('btnRefresh');
+    if (!badge || !meta) return;
+
+    if (!window.OrderStore) {
+      badge.className = 'sync-badge is-error';
+      badge.textContent = '⚠ 資料模組未載入';
+      meta.textContent = '請確認 store.js 位於同一資料夾';
+      if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = '⟳ 重新整理'; }
+      return;
+    }
+
+    if (!isCloud()) {
+      badge.className = 'sync-badge is-local';
+      badge.textContent = '💻 單機模式';
+      meta.textContent = '僅顯示此電腦紀錄；於 config.js 填入雲端網址即可多裝置即時同步';
+      if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = '⟳ 重新整理'; }
+      return;
+    }
+
+    if (syncState.syncing) {
+      badge.className = 'sync-badge is-syncing';
+      badge.textContent = '⟳ 雲端同步中...';
+      meta.textContent = syncState.lastSyncAt
+        ? ('正在更新雲端資料（上次同步：' + fmtTimeSec(syncState.lastSyncAt) + '）')
+        : '正在向雲端取得最新點餐紀錄...';
+      if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = '⟳ 同步中...'; }
+      return;
+    }
+
+    if (syncState.error) {
+      badge.className = 'sync-badge is-error';
+      badge.textContent = '⚠ 雲端同步失敗';
+      meta.textContent = syncState.lastSyncAt
+        ? ('目前顯示本機快取（上次同步：' + fmtTimeSec(syncState.lastSyncAt) + '）')
+        : '目前顯示本機快取資料';
+      if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = '⟳ 重新整理'; }
+      return;
+    }
+
+    badge.className = 'sync-badge is-cloud';
+    badge.textContent = '☁ 雲端同步已連線';
+    meta.textContent = syncState.lastSyncAt
+      ? ('最後同步時間：' + fmtTimeSec(syncState.lastSyncAt))
+      : '已連線至雲端試算表';
+    if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = '⟳ 重新整理'; }
+  }
+
+  function syncOrders(opts) {
+    var showToast = Boolean(opts && opts.showToast);
+    if (activeSyncPromise) return activeSyncPromise;
+
+    if (!window.OrderStore || typeof window.OrderStore.fetchAll !== 'function') {
+      render();
+      if (showToast) toast('已重新整理');
+      return Promise.resolve();
+    }
+
+    if (!isCloud()) {
+      activeSyncPromise = Promise.resolve(window.OrderStore.fetchAll()).then(function () {
+        syncState.error = '';
+        render();
+        if (showToast) toast('已重新整理');
+      }, function (err) {
+        syncState.error = (err && err.message) ? err.message : '讀取失敗';
+        render();
+      }).then(function () {
+        activeSyncPromise = null;
+      });
+      return activeSyncPromise;
+    }
+
+    syncState.syncing = true;
+    updateSyncBar();
+    activeSyncPromise = window.OrderStore.fetchAll().then(function () {
+      syncState.syncing = false;
+      syncState.error = '';
+      syncState.lastSyncAt = new Date();
+      render();
+      if (showToast) toast('已從雲端同步最新紀錄');
+    }, function (err) {
+      syncState.syncing = false;
+      syncState.error = '雲端同步失敗（' + ((err && err.message) ? err.message : '網路連線異常') + '），目前顯示本機快取資料。';
+      render();
+      if (showToast) toast('雲端同步失敗，已顯示本機快取');
+    }).then(function () {
+      activeSyncPromise = null;
+    });
+    return activeSyncPromise;
+  }
+
+  /* ---------- 繪製 ---------- */
+  function render() {
+    var M = window.MENU_DATA || {};
+    var alertBox = $('alertBox');
+    alertBox.innerHTML = '';
+
+    if (M.title) $('sheetSub').textContent = M.title;
+    if (M.recordSheet && M.recordSheet.heading) $('pdfNotice').textContent = M.recordSheet.heading;
+
+    var orders = getOrders();
+    if (orders === null) {
+      alertBox.innerHTML = '<div class="alert"><span>無法載入點餐資料（store.js 未載入）。請確認 data.js、store.js 與本頁位於同一資料夾。</span></div>';
+      orders = [];
+    } else if (isCloud() && syncState.error) {
+      alertBox.innerHTML = '<div class="alert"><span>' + esc(syncState.error) + '</span>' +
+        '<button type="button" class="btn btn-light btn-sm" id="btnRetrySync">重試同步</button></div>';
+    }
+    updateSyncBar();
+
+    var totalSeats = seatIds().length;
+    var rows = buildDisplayRows(orders);
+    var body = $('recordsBody');
+    var foot = $('recordsFoot');
+    var grandSub = 0, grandFee = 0, grand = 0;
+
+    orders.forEach(function (o) {
+      var a = amounts(o);
+      grandSub += a.subtotal;
+      grandFee += a.serviceFee;
+      grand += a.total;
+    });
+
+    if (viewMode === 'filled' && !orders.length) {
+      body.innerHTML = '<tr><td colspan="7" class="empty">目前尚無點餐紀錄。<a href="index.html">前往點餐 →</a></td></tr>';
+    } else {
+      body.innerHTML = rows.map(function (r) {
+        var seqHtml = esc(r.seqLabel) + (r.table ? '<span class="tbl-tag">' + esc(r.table) + '</span>' : '');
+        if (!r.order) {
+          return '<tr class="row-empty">' +
+            '<td class="c-seq">' + seqHtml + '</td>' +
+            '<td></td><td></td><td></td><td></td><td></td>' +
+            '<td class="c-act">—</td>' +
+            '</tr>';
+        }
+        var o = r.order;
+        var a = amounts(o);
+        var addons = addonText(o);
+        return '<tr>' +
+          '<td class="c-seq">' + seqHtml + '</td>' +
+          '<td class="c-name">' + esc(o.name) + '</td>' +
+          '<td>' + esc(itemName(o.soup)) + '</td>' +
+          '<td>' + esc(itemName(o.main)) + '</td>' +
+          '<td class="c-addons' + (addons === '—' ? ' none' : '') + '">' + esc(addons) + '</td>' +
+          '<td class="c-total">' + money(a.total) +
+            '<span class="detail">小計 ' + money(a.subtotal) + '＋服務費 ' + money(a.serviceFee) + '</span></td>' +
+          '<td class="c-act"><button type="button" class="btn btn-danger btn-sm" data-del="' + esc(o.id) + '">刪除</button></td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    foot.innerHTML = '<tr>' +
+      '<td colspan="5" class="label">合計（已點餐 ' + orders.length + ' / ' + totalSeats + ' 席）</td>' +
+      '<td class="c-total">' + money(grand) +
+        (orders.length ? '<span class="detail">小計 ' + money(grandSub) + '＋服務費 ' + money(grandFee) + '</span>' : '') +
+      '</td>' +
+      '<td class="c-act"></td>' +
+      '</tr>';
+
+    $('sumCount').textContent = orders.length + ' / ' + totalSeats + ' 席';
+    $('sumTotal').textContent = money(grand);
+    $('btnExport').disabled = (viewMode === 'filled' && !orders.length);
+    $('btnClear').disabled = !orders.length;
+
+    $('modeFilled').classList.toggle('active', viewMode === 'filled');
+    $('modeFilled').setAttribute('aria-selected', viewMode === 'filled' ? 'true' : 'false');
+    $('modeAll').classList.toggle('active', viewMode === 'all');
+    $('modeAll').setAttribute('aria-selected', viewMode === 'all' ? 'true' : 'false');
+
+    // 統計
+    var stats = buildStats(orders);
+    $('statsGrid').innerHTML = stats.map(function (g) {
+      var total = g.items.reduce(function (s, it) { return s + it.qty; }, 0);
+      return '<div class="stats-box"><h3>' + esc(g.title) + (total ? '（共 ' + total + '）' : '') + '</h3><ul>' +
+        (g.items.length
+          ? g.items.map(function (it) { return '<li><span>' + esc(it.name) + '</span><b>' + it.qty + '</b></li>'; }).join('')
+          : '<li class="none">—</li>') +
+        '</ul></div>';
+    }).join('');
+    $('statsSection').style.display = orders.length ? '' : 'none';
+
+    $('footNote').textContent = '更新時間：' + fmtTime(new Date());
+  }
+
+  /* ---------- 匯出 Excel ---------- */
+  function exportExcel() {
+    var orders = getOrders() || [];
+    if (viewMode === 'filled' && !orders.length) {
+      alert('目前沒有點餐紀錄可匯出。');
+      return;
+    }
+    if (!window.XlsxExport) {
+      alert('匯出模組（xlsx-export.js）未載入。');
+      return;
+    }
+
+    var M = window.MENU_DATA || {};
+    var totalSeats = seatIds().length;
+    var notice = (M.recordSheet && M.recordSheet.heading) || DEFAULT_NOTICE;
+    var now = new Date();
+    var displayRows = buildDisplayRows(orders);
+
+    var rows = [];
+    rows.push([{ v: '1208點餐紀錄表', s: 'title' }]);
+    rows.push([{ v: notice, s: 'subtitle' }]);
+    rows.push([{
+      v: (M.title ? M.title + '　' : '') + '已點餐：' + orders.length + ' / ' + totalSeats + ' 席　匯出時間：' + fmtTime(now),
+      s: 'subtitle'
+    }]);
+    rows.push(HEADERS.map(function (h) { return { v: h, s: 'header' }; }));
+
+    var firstData = rows.length + 1; // 1-based 列號（第 5 列）
+    var grand = 0;
+
+    displayRows.forEach(function (r) {
+      var seqVal = /^\d+$/.test(r.seqLabel) ? Number(r.seqLabel) : r.seqLabel;
+      if (!r.order) {
+        rows.push([
+          { v: seqVal, s: 'center' },
+          { v: '', s: 'text' },
+          { v: '', s: 'text' },
+          { v: '', s: 'text' },
+          { v: '', s: 'text' },
+          { v: '', s: 'number' }
+        ]);
+        return;
+      }
+      var o = r.order;
+      var a = amounts(o);
+      grand += a.total;
+      var addons = addonText(o);
+      rows.push([
+        { v: seqVal, s: 'center' },
+        { v: String(o.name == null ? '' : o.name), s: 'text' },
+        { v: itemName(o.soup), s: 'text' },
+        { v: itemName(o.main), s: 'text' },
+        { v: addons, s: addons === '—' ? 'center' : 'text' },
+        { v: a.total, s: 'number' }
+      ]);
+    });
+
+    var lastData = rows.length;
+    var totalRow = rows.length + 1;
+    rows.push([
+      { v: '合計（已點餐 ' + orders.length + ' 筆）', s: 'totalLabel' },
+      { v: '', s: 'totalLabel' }, { v: '', s: 'totalLabel' },
+      { v: '', s: 'totalLabel' }, { v: '', s: 'totalLabel' },
+      { v: grand, s: 'totalNumber', f: 'SUM(F' + firstData + ':F' + lastData + ')' }
+    ]);
+
+    // 第二張工作表：品項統計
+    var statRows = [
+      [{ v: '品項統計', s: 'title' }],
+      [{ v: '類別', s: 'header' }, { v: '品項', s: 'header' }, { v: '數量', s: 'header' }]
+    ];
+    buildStats(orders).forEach(function (g) {
+      g.items.forEach(function (it) {
+        statRows.push([{ v: g.title, s: 'center' }, { v: it.name, s: 'text' }, { v: it.qty, s: 'center' }]);
+      });
+    });
+    if (statRows.length === 2) {
+      statRows.push([{ v: '尚無點餐資料', s: 'center' }, { v: '', s: 'text' }, { v: '', s: 'center' }]);
+    }
+
+    try {
+      XlsxExport.download(FILE_NAME, {
+        title: '1208點餐紀錄表',
+        sheets: [
+          {
+            name: '點餐紀錄表',
+            cols: [10, 14, 20, 28, 34, 22],
+            rows: rows,
+            merges: ['A1:F1', 'A2:F2', 'A3:F3', 'A' + totalRow + ':E' + totalRow],
+            rowHeights: { 1: 30, 2: 22, 4: 26 }
+          },
+          {
+            name: '品項統計',
+            cols: [12, 30, 10],
+            rows: statRows,
+            merges: ['A1:C1'],
+            rowHeights: { 1: 26, 2: 22 }
+          }
+        ]
+      });
+      toast('已匯出 ' + FILE_NAME);
+    } catch (e) {
+      alert('匯出失敗：' + (e && e.message ? e.message : e));
+    }
+  }
+
+  /* ---------- 密碼驗證彈窗 ---------- */
+  var pendingAction = null;
+  var lastFocusEl = null;
+  var isModalBusy = false;
+
+  function setModalBusy(busy) {
+    isModalBusy = Boolean(busy);
+    $('pwdInput').disabled = isModalBusy;
+    $('pwdCancel').disabled = isModalBusy;
+    $('pwdConfirm').disabled = isModalBusy;
+    $('pwdConfirm').textContent = isModalBusy
+      ? '處理中...'
+      : ((pendingAction && pendingAction.confirmText) || '確認刪除');
+  }
+
+  function openPwdModal(opts) {
+    pendingAction = opts;
+    lastFocusEl = document.activeElement;
+    $('pwdModalTitle').textContent = (opts && opts.title) || '🔒 密碼驗證';
+    $('pwdModalDesc').textContent = (opts && opts.desc) || '';
+    setModalBusy(false);
+    $('pwdInput').value = '';
+    $('pwdInput').classList.remove('is-error');
+    $('pwdError').textContent = '';
+    $('pwdModal').classList.add('open');
+    $('pwdModal').setAttribute('aria-hidden', 'false');
+    $('pwdInput').focus();
+    setTimeout(function () {
+      if ($('pwdModal').classList.contains('open') && !isModalBusy) $('pwdInput').focus();
+    }, 0);
+  }
+
+  function closePwdModal(force) {
+    if (isModalBusy && !force) return;
+    setModalBusy(false);
+    $('pwdModal').classList.remove('open');
+    $('pwdModal').setAttribute('aria-hidden', 'true');
+    $('pwdInput').value = '';
+    $('pwdInput').classList.remove('is-error');
+    $('pwdError').textContent = '';
+    pendingAction = null;
+    if (lastFocusEl && typeof lastFocusEl.focus === 'function' && document.body.contains(lastFocusEl)) {
+      lastFocusEl.focus();
+    }
+    lastFocusEl = null;
+  }
+
+  function showPwdError(msg, clearInput) {
+    $('pwdError').textContent = msg;
+    $('pwdInput').classList.add('is-error');
+    if (clearInput !== false) $('pwdInput').value = '';
+    $('pwdInput').focus();
+  }
+
+  $('pwdForm').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    if (!pendingAction || isModalBusy) return;
+    var entered = ($('pwdInput').value || '').trim();
+    if (!entered) {
+      showPwdError('請輸入密碼後再確認', true);
+      return;
+    }
+
+    var action = pendingAction;
+    setModalBusy(true);
+    $('pwdError').textContent = '';
+    $('pwdInput').classList.remove('is-error');
+
+    try {
+      var res = await action.onConfirm(entered);
+      if (res && res.ok) {
+        if (isCloud()) {
+          syncState.lastSyncAt = new Date();
+          syncState.error = '';
+        }
+        var okMsg = action.successMsg || '操作已完成';
+        closePwdModal(true);
+        render();
+        toast(okMsg);
+        return;
+      }
+      setModalBusy(false);
+      if (res && res.code === 'BAD_PASSWORD') {
+        showPwdError('密碼錯誤，請重新輸入', true);
+        return;
+      }
+      showPwdError((res && res.message) ? res.message : '操作失敗，請稍後再試', false);
+    } catch (err) {
+      setModalBusy(false);
+      showPwdError('網路連線失敗，無法完成操作：' + ((err && err.message) ? err.message : '請稍後重試'), false);
+    }
+  });
+
+  $('pwdInput').addEventListener('input', function () {
+    if ($('pwdError').textContent) {
+      $('pwdError').textContent = '';
+      $('pwdInput').classList.remove('is-error');
+    }
+  });
+
+  $('pwdCancel').addEventListener('click', function () { closePwdModal(false); });
+  $('pwdModal').addEventListener('click', function (ev) {
+    if (ev.target === $('pwdModal')) closePwdModal(false);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && $('pwdModal').classList.contains('open')) {
+      ev.preventDefault();
+      closePwdModal(false);
+    }
+  });
+
+  /* ---------- 事件 ---------- */
+  $('alertBox').addEventListener('click', function (ev) {
+    var retry = ev.target.closest ? ev.target.closest('#btnRetrySync') : null;
+    if (retry) syncOrders({ showToast: true });
+  });
+
+  $('recordsBody').addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('[data-del]') : null;
+    if (!btn) return;
+    var id = btn.getAttribute('data-del');
+    var o = null;
+    try { o = window.OrderStore.get(id); } catch (e) { /* ignore */ }
+    var seatPart = o && o.seat ? '座位 ' + o.seat + ' 號' : '';
+    var namePart = o && o.name ? '（' + o.name + '）' : '';
+    var targetLabel = (seatPart || namePart) ? (seatPart + namePart) : '這筆';
+    var who = o && o.name ? '「' + o.name + '」' : '這筆';
+    openPwdModal({
+      title: '🔒 刪除點餐紀錄',
+      desc: '確定要刪除 ' + targetLabel + ' 的點餐紀錄嗎？此動作無法復原。',
+      confirmText: '確認刪除',
+      successMsg: '已刪除' + who + '的紀錄',
+      onConfirm: function (pwd) {
+        if (window.OrderStore && typeof window.OrderStore.removeAsync === 'function') {
+          return window.OrderStore.removeAsync(id, pwd);
+        }
+        if (pwd !== DELETE_PASSWORD) {
+          return Promise.resolve({ ok: false, code: 'BAD_PASSWORD', message: '密碼錯誤' });
+        }
+        window.OrderStore.remove(id);
+        return Promise.resolve({ ok: true, orders: window.OrderStore.getAll() });
+      }
+    });
+  });
+
+  $('btnClear').addEventListener('click', function () {
+    var orders = getOrders() || [];
+    if (!orders.length) return;
+    openPwdModal({
+      title: '🔒 清除全部點餐紀錄',
+      desc: '確定要清除全部 ' + orders.length + ' 筆點餐紀錄嗎？此動作無法復原。',
+      confirmText: '確認清除全部',
+      successMsg: '已清除全部紀錄',
+      onConfirm: function (pwd) {
+        if (window.OrderStore && typeof window.OrderStore.clearAsync === 'function') {
+          return window.OrderStore.clearAsync(pwd);
+        }
+        if (pwd !== DELETE_PASSWORD) {
+          return Promise.resolve({ ok: false, code: 'BAD_PASSWORD', message: '密碼錯誤' });
+        }
+        window.OrderStore.clear();
+        return Promise.resolve({ ok: true, orders: [] });
+      }
+    });
+  });
+
+  $('modeFilled').addEventListener('click', function () {
+    if (viewMode === 'filled') return;
+    viewMode = 'filled';
+    render();
+  });
+  $('modeAll').addEventListener('click', function () {
+    if (viewMode === 'all') return;
+    viewMode = 'all';
+    render();
+  });
+
+  $('btnRefresh').addEventListener('click', function () { syncOrders({ showToast: true }); });
+  $('btnExport').addEventListener('click', exportExcel);
+  $('btnPrint').addEventListener('click', function () { window.print(); });
+
+  window.addEventListener('storage', function (e) {
+    if (!e.key || !window.OrderStore || e.key === window.OrderStore.KEY) render();
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) syncOrders({ showToast: false });
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && isCloud() && !isModalBusy && !$('pwdModal').classList.contains('open')) {
+      syncOrders({ showToast: false });
+    }
+  });
+
+  render();
+  syncOrders({ showToast: false });
+})();
+</script>
+</body>
+</html>
